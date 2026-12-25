@@ -3,16 +3,6 @@ try, test_functions=localfunctions(); catch, end %#ok<NASGU>
 initTestSuite;
 end
 
-function test_default_and_explicit_mesh_strategy()
-m = makeExternalSlottedMachine();
-o = rnfoundry.em.rotary.radial.resolveMagneticSweepOptions(m);
-assertEqual(o.MeshStrategy,'sliding');
-o = rnfoundry.em.rotary.radial.resolveMagneticSweepOptions(m,struct('MeshStrategy','tiled'));
-assertEqual(o.MeshStrategy,'tiled');
-assertExceptionThrown(@() rnfoundry.em.rotary.radial.resolveMagneticSweepOptions( ...
-    m,struct('MeshStrategy','unknown')),'rnfoundry:em:InvalidSweepOptions');
-end
-
 function test_whole_pairs_and_signed_slots()
 s = makeExternalSlottedMachine().toStruct();
 phases = repmat([1 -2; -3 1; 2 -3; -1 2; 3 -1; -2 3],6,1);
@@ -48,6 +38,27 @@ assertEqual([sector.PolePairs sector.Slots sector.Copies],[6 36 1]);
 assertEqual(sector.Closure,'closed');
 assertEqual(overrides{1}.circuit{end},'2');
 assertEqual(numel(overrides{2}.turnScale),36);
+for mesh={'conventional','tiled'}
+    opts=struct('MeshStrategy',mesh{1},'DomainReduction','PeriodicSector');
+    assertExceptionThrown(@() rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep( ...
+        m,opts),'rnfoundry:em:NoPeriodicSector');
+end
+end
+
+function test_force_full_machine_without_changing_the_winding()
+m = makeExternalSlottedMachine();
+before = m.toStruct();
+[sector,overrides,turns] = rnfoundry.em.rotary.radial.resolveTiledSector(m,'FullMachine');
+assertEqual([sector.PolePairs sector.Slots sector.Copies],[6 36 1]);
+assertEqual(sector.Closure,'closed');
+assertEqual(sector.Angle,2*pi);
+[whole,fullTurns] = rnfoundry.em.rotary.radial.tiledWindingOverrides(m,'armature');
+assertEqual(overrides,whole);
+assertEqual(turns,fullTurns);
+periodic = rnfoundry.em.rotary.radial.resolveTiledSector(m,'PeriodicSector');
+assertEqual(periodic,rnfoundry.em.rotary.radial.resolveMagneticSweepDomain(m,'PeriodicSector'));
+assertEqual(periodic.Copies,6);
+assertEqual(m.toStruct(),before);
 end
 
 function test_a_single_layer_keeps_all_slot_sides()

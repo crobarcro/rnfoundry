@@ -31,5 +31,9 @@ without requiring an XFEMM installation.
 
 [Automatic sector tests](unit/fea_infrastructure/test_tiled_sector.m) check
 signed layer periodicity and the closed-ring fallback in the shared suite.
-The [tiled sweep guide](../TILED_MAGNETIC_SWEEP.md) covers the opt-in
-native mesh, sliding comparison and benchmark.
+[Sweep option tests](unit/fea_infrastructure/test_magnetic_sweep_options.m)
+check the `sliding` alias for `conventional` meshing, the shared
+`SlidingMesh` motion strategy and the domain reduction policy.
+[Gap-force tests](unit/gap_force/test_gap_force_models.m) check the
+full-machine remeshing constraints. The [sweep guide](../TILED_MAGNETIC_SWEEP.md)
+covers opt-in domain tests, conventional and tiled comparisons and timing.

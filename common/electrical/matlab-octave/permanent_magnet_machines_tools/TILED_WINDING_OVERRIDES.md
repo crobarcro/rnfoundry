@@ -60,10 +60,14 @@ vectors. Keep the original signed prototype turns, or recompute the relative
 scales if the prototype changes. If symmetry is uncertain, use the full
 machine. The helper neither selects a sector nor changes boundary conditions.
 
-For the concentric, zero-current radial machine, the sweep performs these
-checks automatically. To inspect the selected sector and the reduced records
+For the concentric, zero-current radial machine, the tiled sweep checks
+periodic symmetry automatically. It makes no antiperiodic assumption. To inspect the selected sector and the reduced records
 before drawing, call
 
 ```matlab
 [sector, overrides, prototypeTurns] = rnfoundry.em.rotary.radial.resolveTiledSector(machine);
 ```
+
+The optional second argument is the [domain reduction policy](TILED_MAGNETIC_SWEEP.md).
+Omitting it selects `'Auto'`. Use `'FullMachine'` to retain every override
+or `'PeriodicSector'` to require a smaller repeating sector.

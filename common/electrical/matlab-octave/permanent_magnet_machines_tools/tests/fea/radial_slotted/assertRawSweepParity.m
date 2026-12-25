@@ -2,7 +2,12 @@ function assertRawSweepParity(position)
 machine=makeFEASlottedMachine(position); before=machine.toStruct();
 options=struct('NPositions',3,'AirGapMaterial','Air');
 legacy=runLegacyRawMagneticSweep(machine,options);
+% Exercise the historical alias and the default against the same legacy oracle.
+if strcmp(position,'external'), options.MeshStrategy='sliding'; end
 modern=rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(machine,options);
+assertEqual(modern.Provenance.MeshStrategy,'conventional');
+assertEqual(modern.Provenance.MotionStrategy,'SlidingMesh');
+assertEqual(modern.Provenance.DomainReduction,'PeriodicSector');
 assertEqual(machine.toStruct(),before);
 assertElementsAlmostEqual(modern.Positions,legacy.Positions,'absolute',1e-13);
 assertElementsAlmostEqual(machine.thetap*modern.Positions,legacy.PhysicalAngles,'absolute',1e-13);
