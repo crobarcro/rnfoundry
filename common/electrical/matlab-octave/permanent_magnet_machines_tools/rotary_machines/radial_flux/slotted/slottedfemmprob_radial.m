@@ -19,10 +19,10 @@ function [FemmProblem, rotorinfo, statorinfo] = slottedfemmprob_radial(design, v
 %  the desired value. The optional parameters are described below:
 %
 %   'DrawingType' - string describing the desired type of simulation
-%     drawing. Currently there is only one option 'MagnetRotation', also
-%     the default. With this option the magnets are drawn rotated to the
-%     desired position. See the 'Position' parameter below for more
-%     details.
+%     drawing. 'MagnetRotation' (default) rotates the magnets in the drawing.
+%     'SlidingMesh' uses an air-gap element. 'TilePrototypes' returns the
+%     separate Field and Armature drawings for one pole pair and one slot,
+%     before attaching the gap, for the radial tiled-model builder.
 %
 %   'Position' - angular displacement of the rotor expressed.
 %
@@ -396,12 +396,18 @@ function [FemmProblem, rotorinfo, statorinfo] = slottedfemmprob_radial(design, v
 
             end
 
-        case 'SlidingMesh'
+        case {'SlidingMesh','TilePrototypes'}
 
             % draws the rotor and stator separately and links them at the
             % air gap using appropriate boundaries which can be swapped to
             % create relative motion without remeshing
             YShift = 0;
+
+            prototypes = strcmp(Inputs.DrawingType,'TilePrototypes');
+            if prototypes
+                emptyArmature = FemmProblem;
+                Inputs.NPolePairs = 1;
+            end
 
             % draw the radial rotor according to the spec in the design strucure
             [FemmProblem, rotorinfo] = radialfluxrotor2dfemmprob ( ...
@@ -425,6 +431,13 @@ function [FemmProblem, rotorinfo, statorinfo] = slottedfemmprob_radial(design, v
                 'NPolePairs', Inputs.NPolePairs, ...
                 'Tol', Inputs.Tol, ...
                 'YShift', 0 );
+
+            if prototypes
+                field = FemmProblem;
+                FemmProblem = emptyArmature;
+                NSlots = 1;
+                Inputs.NPolePairs = design.thetas / (2 * design.thetap);
+            end
 
             switch design.ArmatureType
                 case 'external'
@@ -458,6 +471,17 @@ function [FemmProblem, rotorinfo, statorinfo] = slottedfemmprob_radial(design, v
             [FemmProblem, statorinfo] = stator_iron_boundary (FemmProblem, design, Inputs, statorinfo, Rs, 0, 0);
 
             [FemmProblem, statorinfo] = stator_outer_regions (FemmProblem, design, Inputs, statorinfo, Rs, GapMatInd, 0, 0);
+
+            if prototypes
+                [x,y] = pol2cart(design.thetas/2,Rs);
+                FemmProblem.BlockLabels(end+1) = newblocklabel_mfemm(x,y,yokeBlockProps);
+                FemmProblem = addcircuitsandcoillabels(FemmProblem,design,Inputs, ...
+                    CoilMatInd,statorinfo.CoilLabelLocations);
+                FemmProblem = struct('Field',field,'Armature',FemmProblem);
+                rotorinfo.NDrawnPoles = 2;
+                statorinfo.NDrawnSlots = 1;
+                return
+            end
 
             % A sliding air gap is one AGE boundary whose marker is applied
             % to every arc on both sides of the annular interface.  The arc
@@ -501,6 +525,12 @@ function [FemmProblem, rotorinfo, statorinfo] = slottedfemmprob_radial(design, v
             if abs(tau-(design.thetap * 2 * Inputs.NPolePairs)) > Inputs.Tol
                 [FemmProblem, ~, n1nodeids] = addnodes_mfemm ( FemmProblem, n1x, n1y);
                 [FemmProblem, ~, n2nodeids] = addnodes_mfemm ( FemmProblem, n2x, n2y);
+
+                % The rotor faces the outer AGE ring for an internal armature.
+                % Crossing the two radial cuts creates overlapping segments.
+                if strcmp(design.ArmatureType,'internal')
+                    [n1nodeids,n2nodeids] = deal(n2nodeids,n1nodeids);
+                end
 
                 % add segments with periodic boundaries on the outer parts
                 [FemmProblem, ~, rotorairgapboundname] = addboundaryprop_mfemm (FemmProblem, 'Radial Air Gap Periodic', 4);
@@ -1204,6 +1234,9 @@ end
 function FemmProblem = addcircuitsandcoillabels (FemmProblem, design, Inputs, coilmatind, coillabellocs)
 
     NSlots = Inputs.NPolePairs*2*design.Qs/design.Poles;
+    if strcmp(Inputs.DrawingType,'TilePrototypes')
+        NSlots = 1;
+    end
 
     % add circuits for each winding phase
     for i = 1:design.Phases

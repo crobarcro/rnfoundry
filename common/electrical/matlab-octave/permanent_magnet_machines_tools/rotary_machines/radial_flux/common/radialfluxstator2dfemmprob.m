@@ -168,7 +168,7 @@ function [FemmProblem, info] = radialfluxstator2dfemmprob(slots, Poles, ryokecen
     if drawnsides(1)
 
         % draw inner internally facing side
-        [FemmProblem, outercornernodes, outercoillabellocs, info.InsulationLabelLocations] = ...
+        [FemmProblem, outercornernodes, outercoillabellocs, info.InsulationLabelLocations, outerLocal] = ...
             radialfluxstatorhalf2dfemmprob(slots, Poles, thetapole, thetacoil, ...
                       thetashoegap, ryoke, rcoil, rshoebase, rshoegap, ...
                       ryokecenter, 'i', ...
@@ -187,7 +187,7 @@ function [FemmProblem, info] = radialfluxstator2dfemmprob(slots, Poles, ryokecen
     if drawnsides(2)
         
         % draw outer externally facing side
-        [FemmProblem, innercornernodes, innercoillabellocs, info.InsulationLabelLocations] = ...
+        [FemmProblem, innercornernodes, innercoillabellocs, info.InsulationLabelLocations, innerLocal] = ...
             radialfluxstatorhalf2dfemmprob(slots, Poles, thetapole, thetacoil, ...
                       thetashoegap, ryoke, rcoil, rshoebase, rshoegap, ...
                       ryokecenter, 'o', ...
@@ -207,12 +207,15 @@ function [FemmProblem, info] = radialfluxstator2dfemmprob(slots, Poles, ryokecen
     if drawnsides(1) && drawnsides(2)
         info.OuterNodes =  [innercornernodes(1), outercornernodes(2), outercornernodes(3), innercornernodes(4)];
         info.CoilLabelLocations = [innercoillabellocs; outercoillabellocs];
+        info.LocalCoilLabelLocations = [innerLocal; outerLocal];
     elseif drawnsides(1)
         info.OuterNodes =  outercornernodes;
         info.CoilLabelLocations = outercoillabellocs;
+        info.LocalCoilLabelLocations = outerLocal;
     elseif drawnsides(2)
         info.OuterNodes =  innercornernodes;
         info.CoilLabelLocations = innercoillabellocs;
+        info.LocalCoilLabelLocations = innerLocal;
     else
         
     end

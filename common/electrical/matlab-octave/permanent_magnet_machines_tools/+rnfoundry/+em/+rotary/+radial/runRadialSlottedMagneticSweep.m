@@ -1,34 +1,33 @@
-function result = runRadialSlottedMagneticSweep(machine, options)
-%RUNRADIALSLOTTEDMAGNETICSWEEP Raw femmsession-only sliding-mesh sweep.
+function [result, timing] = runRadialSlottedMagneticSweep(machine, options)
+%RUNRADIALSLOTTEDMAGNETICSWEEP Zero-current XFEMM magnetic sweep.
 %   RESULT = ... (MACHINE, OPTIONS) accepts a canonical SlottedPMMachine.
 %   OPTIONS contains high-level sampling/current choices and optional named
-%   mesh sizes.  Solver selection and rotation mechanics are intentionally
-%   not public options.
+%   mesh sizes. MeshStrategy is 'sliding' (default) or 'tiled' (automatic
+%   periodic sector). TIMING gives setup and per-position wall times in s.
+%   The first solve includes any deferred mesh generation.
 
+start = tic;
 if nargin < 2, options = struct(); end
 [design,options]=rnfoundry.em.rotary.radial.prepareMagneticSweep(machine,options);
 positions = linspace(0,1,options.NPositions);
 angles = machine.thetap .* positions;
-npolePairs = max(1,ceil(design.pb/2));
-
-args = {'NPolePairs',npolePairs,'NWindingLayers',design.CoilLayers, ...
-    'SplitSlot',(design.CoilLayers == 2) && (design.yd == 1), ...
-    'Position',angles(1),'CoilCurrent',options.PhaseCurrents, ...
-    'DrawingType','SlidingMesh'};
-meshMap = {'MagnetRegionMeshSize','MagnetRegionMeshSize'; ...
-    'BackIronRegionMeshSize','BackIronRegionMeshSize'; ...
-    'AirGapMeshSize','AirGapMeshSize'; ...
-    'OuterRegionsMeshSize','StatorOuterRegionsMeshSize'; ...
-    'OuterRegionsMeshSize','RotorOuterRegionsMeshSize'; ...
-    'YokeRegionMeshSize','YokeRegionMeshSize'; ...
-    'CoilRegionMeshSize','CoilRegionMeshSize'; ...
-    'ShoeGapRegionMeshSize','ShoeGapRegionMeshSize'};
-for k = 1:size(meshMap,1)
-    args(end+1:end+2) = {meshMap{k,2},options.(meshMap{k,1})}; %#ok<AGROW>
-end
-[problem,rotorInfo,statorInfo] = slottedfemmprob_radial(design,args{:});
-analysis = rnfoundry.em.fea.XFemmSessionAnalysis(problem);
+[input,problem] = rnfoundry.em.rotary.radial.buildMagneticSweepMesh(machine,design,options);
+npolePairs = problem.NDrawnPoles/2;
+analysis = rnfoundry.em.fea.XFemmSessionAnalysis(input);
 cleanup = onCleanup(@() delete(analysis)); %#ok<NASGU>
+session = analysis.Session;
+tiled = strcmp(options.MeshStrategy,'tiled');
+if tiled
+    if ~ismethod(session,'setNativeVolumeBatching') || ~ismethod(session,'setNativeStiffnessCache')
+        error('rnfoundry:em:TiledMeshUnavailable', ...
+            'Update the XFEMM session bindings for native tiled assembly.');
+    end
+    session.setNativeInstanced(true);
+    session.setTemplateOrdering(true);
+    session.setNativeWarmStart(true);
+    session.setNativeStiffnessCache(true);
+    session.setNativeVolumeBatching(true);
+end
 positioner = rnfoundry.em.rotary.radial.SlidingMeshPositioner( ...
     machine.Armature.Position,problem.AGEBoundNames);
 
@@ -36,37 +35,49 @@ n = numel(positions); torque = zeros(n,1); toothB = zeros(n,1);
 directFlux = []; airGapMagnitude = zeros(n,100);
 slotAPosition = []; slotAIntegral = []; slotBPosition = []; slotBIntegral = [];
 coilArea = NaN; ironArea = NaN; radialForce = NaN;
+gapTheta = linspace(0,2 .* design.thetap,100);
+[toothX,toothY] = toothSamplePoints(design,100);
+timing = struct('Setup',toc(start),'Solve',zeros(n,1),'Postprocess',zeros(n,1));
+warm = false(n,1);
 for posind = 1:n
+    step = tic;
     % Apply at the first position too: this makes the positioner the single
     % authority for AGE state and preserves the legacy zero-angle first solve.
-    positioner.apply(analysis.Session,angles(posind));
+    positioner.apply(session,angles(posind));
     for circuitInd=1:numel(problem.Circuits)
-        analysis.Session.setCircuit(problem.Circuits(circuitInd).Name, ...
+        session.setCircuit(problem.Circuits(circuitInd).Name, ...
             'current',options.PhaseCurrents(circuitInd));
     end
-    analysis.solve();
-    session = analysis.Session;
+    status = analysis.solve();
+    timing.Solve(posind) = toc(step);
+    step = tic;
+    if tiled
+        if ~status.nativeInstanced
+            error('rnfoundry:em:TiledSolveFailed','XFEMM did not use the instanced mesh.');
+        end
+        warm(posind) = status.warmStartUsed;
+    end
     session.smoothon();
 
     if posind == 1
         session.clearblock();
         session.groupselectblock([problem.Groups.Magnet,problem.Groups.RotorBackIron]);
-        poleAngle = rotorInfo.NDrawnPoles .* design.thetap ./ 2;
+        poleAngle = problem.NDrawnPoles .* design.thetap ./ 2;
         gvector = [cos(poleAngle),sin(poleAngle)];
         radialForce = dot([session.blockintegral(18),session.blockintegral(19)] ...
-            ./ rotorInfo.NDrawnPoles,gvector);
+            ./ problem.NDrawnPoles,gvector);
         session.clearblock();
         session.groupselectblock(problem.Groups.ArmatureBackIron);
-        ironArea = (session.blockintegral(5) ./ statorInfo.NDrawnSlots) .* design.Qs;
-        labels = statorInfo.CoilLabelLocations;
+        ironArea = (session.blockintegral(5) ./ problem.NDrawnSlots) .* design.Qs;
+        labels = problem.CoilLabelLocations;
         coilArea = session.blockintegral(5,labels(1,1),labels(1,2));
     end
 
-    [toothX,toothY] = toothSamplePoints(design,100);
     toothB(posind) = max(vectorMagnitude(session.getb(toothX,toothY)));
-    gapTheta = linspace(0,2 .* design.thetap,100);
-    [gapX,gapY] = pol2cart(gapTheta,repmat(design.Rgm,1,100));
-    airGapMagnitude(posind,:) = vectorMagnitude(session.getb(gapX,gapY));
+    % XFEMM reports radial and tangential B on the unmeshed AGE in degrees.
+    % Some XFEMM builds print every query angle from inside the MEX file.
+    evalc('gapB = session.getgapb(problem.AGEBoundNames{1},rad2deg(gapTheta));');
+    airGapMagnitude(posind,:) = hypot(gapB(:,1),gapB(:,2)).';
 
     flux = circuitFlux(problem,session,design,npolePairs);
     if isempty(directFlux), directFlux = zeros(n,numel(flux)); end
@@ -75,8 +86,7 @@ for posind = 1:n
     session.groupselectblock([problem.Groups.Magnet,problem.Groups.RotorBackIron]);
     torque(posind) = design.Poles(1) .* session.blockintegral(22) ./ (2 .* npolePairs);
 
-    extractDesign = design; extractDesign.FemmProblem = problem;
-    extractDesign.StatorDrawingInfo = statorInfo;
+    extractDesign = design; extractDesign.StatorDrawingInfo = problem;
     [apos,aint] = slotintAdata_RADIAL_SLOTTED(extractDesign,angles(posind),session);
     [bpos,bint] = slotBData(extractDesign,angles(posind),session);
     if isempty(slotAPosition)
@@ -89,6 +99,7 @@ for posind = 1:n
     slotAIntegral(posind,:,:,:)=reshape(aint,[1,size(aint,1),size(aint,2),size(aint,3)]);
     slotBPosition(posind,:)=bpos(:).';
     slotBIntegral(posind,:,:,:)=reshape(bint,[1,size(bint,1),size(bint,2),size(bint,3)]);
+    timing.Postprocess(posind) = toc(step);
 end
 
 s = struct('Positions',positions(:),'CoggingTorque',torque, ...
@@ -99,9 +110,20 @@ s = struct('Positions',positions(:),'CoggingTorque',torque, ...
     'CoilArea',coilArea,'ArmatureIronArea',ironArea, ...
     'PerPoleRadialForce',radialForce, ...
     'Provenance',struct('Solver','xfemm.femmsession','Rotation','SlidingMesh', ...
+        'MeshStrategy',options.MeshStrategy,'NSlots',problem.NDrawnSlots, ...
+        'SectorCopies',design.Qs/problem.NDrawnSlots,'WarmStartUsed',warm, ...
+        'NodeCount',status.nodeCount,'ElementCount',status.elementCount, ...
         'NPolePairs',npolePairs,'AGEBoundaryNames',{problem.AGEBoundNames}, ...
         'NPositions',n,'PhaseCurrents',options.PhaseCurrents));
+if tiled
+    info = session.instancedInfo();
+    s.Provenance.NativeSolver = status.nativeSolver;
+    s.Provenance.InstanceCount = info.instanceCount;
+    s.Provenance.OrderingBuildCount = info.nativeOrderingBuildCount;
+    s.Provenance.MaterializationCount = info.materializationCount;
+end
 result = rnfoundry.em.fea.MagneticSweepResult(s);
+timing.Total = toc(start);
 end
 
 function [x,y] = toothSamplePoints(design,n)

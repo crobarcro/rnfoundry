@@ -1,4 +1,4 @@
-function [FemmProblem, outernodes, coillabellocs, inslabellocs] = radialfluxstatorhalf2dfemmprob(...
+function [FemmProblem, outernodes, coillabellocs, inslabellocs, localLabels] = radialfluxstatorhalf2dfemmprob(...
     slots, Poles, thetapole, thetacoil, thetashoegap, ryoke, rcoil, rshoebase, rshoegap, roffset, side, varargin)
 % draw internal parts of a slotted stator for a radial flux machine
 %
@@ -171,6 +171,7 @@ function [FemmProblem, outernodes, coillabellocs, inslabellocs] = radialfluxstat
                                         'SplitSlot', Inputs.SplitSlot );
     
     inslabellocs = slotinfo.inslabelloc;
+    localLabels = slotinfo.coillabelloc;
     
 end
 
