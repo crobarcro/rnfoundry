@@ -1,15 +1,33 @@
 # Tiled winding overrides for radial-slotted machines
 
-Use one armature tile per slot and one named coil label per winding layer.
-For a completed legacy design, build the XFEMM `tiled-magnetic` v1 records with
+Each instance of the armature tile represents one slot. Give the prototype
+one named coil label per winding layer.
+For a canonical `SlottedPMMachine`, build the XFEMM `tiled-magnetic` v1 records
+directly from `machine.Armature.Winding`.
+
+```matlab
+[overrides, prototypeTurns] = rnfoundry.em.rotary.radial.tiledWindingOverrides(machine);
+```
+
+For each prototype label, set its turns to `prototypeTurns(layer)` and its
+circuit to `overrides{layer}.circuit{1}`. Pass `overrides` as the third argument
+to `tiledmodel_mfemm(tiles, couplings, overrides)`. Preparing these values
+leaves the machine unchanged and requires no solver. The existing magnetic
+sweep still uses its sliding mesh.
+
+For a completed legacy design, call the original helper.
 
 ```matlab
 overrides = tiledwindingoverrides_RADIAL_SLOTTED(design);
 ```
 
 The default tile name is `stator`. Labels are `coil1`, `coil2`, … in layer
-order, and circuits are `'1'`, `'2'`, … in phase order. Set each prototype
-label's signed turns to `design.CoilTurns * sign(design.WindingLayout.Phases(1,layer))`.
+order, and circuits are `'1'`, `'2'`, … in phase order. Both functions accept
+optional tile, label and circuit names in that order. For example, for two
+layers and three phases, append `'slots', {'top','bottom'}, {'A','B','C'}`
+to the argument list. The names must match the model. In legacy code set
+each prototype label's signed turns to
+`design.CoilTurns * sign(design.WindingLayout.Phases(1,layer))`.
 The circuit comes from the absolute phase number. Each `turnScale` is relative
 to that layer's prototype, so its first entry is always +1, even for a
 negative first phase.
@@ -20,8 +38,9 @@ The layout must have one row per slot and one column per layer. Every entry
 must be a signed integer with magnitude from 1 to the phase count. A canonical
 `Winding` can represent an empty slot layer with `NaN`, but these overrides
 require a circuit for every instance of the prototype label. Both `NaN` and
-zero are rejected. Model an empty region explicitly in the geometry or use
-an explicit machine drawing. Dropping rows would shift subsequent assignments.
+zero are rejected. The machine export reports the first empty slot and layer
+with `rnfoundry:em:UnpopulatedSlotLayer`. Model the empty region explicitly
+in the geometry. Dropping rows would shift subsequent assignments.
 
 ## Reduced sectors
 

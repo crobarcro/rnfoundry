@@ -32,3 +32,41 @@ for slot = [1 6]
     assertExceptionThrown(@() tiledwindingoverrides_RADIAL_SLOTTED(design));
 end
 end
+
+function test_machine_export_reconstructs_signed_turns_without_mutation()
+s = makeExternalSlottedMachine().toStruct();
+s.Armature.Winding.Layout.Phases = repmat([1 -3; -2 1; 3 -2; -1 3; 2 -1; -3 2],6,1);
+machine = rnfoundry.em.rotary.radial.SlottedPMMachine.fromStruct(s);
+[out,turns] = rnfoundry.em.rotary.radial.tiledWindingOverrides(machine);
+assertEqual(out,tiledwindingoverrides_RADIAL_SLOTTED(machine.toLegacyStruct()));
+assertEqual(turns,[20 -20]);
+for layer = 1:2
+    phases = s.Armature.Winding.Layout.Phases(:,layer).';
+    assertEqual(str2double(out{layer}.circuit),abs(phases));
+    assertEqual(turns(layer) .* out{layer}.turnScale,20 .* sign(phases));
+end
+assertEqual(machine.toStruct(),s);
+end
+
+function test_internal_armature_with_custom_names()
+machine = makeInternalSlottedMachine();
+names = {'slots',{'top','bottom'},{'A','B','C'}};
+out = rnfoundry.em.rotary.radial.tiledWindingOverrides(machine,names{:});
+assertEqual(out,tiledwindingoverrides_RADIAL_SLOTTED(machine.toLegacyStruct(),names{:}));
+end
+
+function test_export_rejects_unpopulated_slot_layers()
+s = makeExternalSlottedMachine().toStruct();
+for slot = [1 36]
+    s.Armature.Winding.Layout.Phases(slot,2) = NaN;
+    machine = rnfoundry.em.rotary.radial.SlottedPMMachine.fromStruct(s);
+    assertExceptionThrown(@() rnfoundry.em.rotary.radial.tiledWindingOverrides(machine), ...
+        'rnfoundry:em:UnpopulatedSlotLayer');
+    s.Armature.Winding.Layout.Phases(slot,2) = -1;
+end
+end
+
+function test_export_requires_a_canonical_machine()
+assertExceptionThrown(@() rnfoundry.em.rotary.radial.tiledWindingOverrides(struct()), ...
+    'rnfoundry:em:InvalidTiledMachine');
+end
