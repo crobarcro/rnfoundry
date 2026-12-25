@@ -12,6 +12,12 @@ function overrides = tiledwindingoverrides_RADIAL_SLOTTED (design, tileName, lab
 %   and phase circuits are '1', '2', ... . Supply cell arrays of character
 %   vectors to use different label or circuit names.
 %
+%   Every slot layer must be populated. NaN (unoccupied) and zero are
+%   invalid. Each circuit and turnScale vector covers all Qs slots, even
+%   when the winding repeats. For a reduced sector, verify the signed
+%   winding symmetry and boundary conditions before selecting one entry
+%   per modelled slot in tile order. See TILED_WINDING_OVERRIDES.md.
+%
 %   model.overrides = tiledwindingoverrides_RADIAL_SLOTTED (design);
 %   text = jsonencode (model);
 %
