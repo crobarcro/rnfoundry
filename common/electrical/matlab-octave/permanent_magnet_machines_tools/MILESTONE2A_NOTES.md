@@ -1,9 +1,12 @@
 # Milestone 2A implementation notes
 
 The modern call path is `runRadialSlottedMagneticSweep` →
-`slottedfemmprob_radial` → `writefemmfile` → `xfemm.femmsession`.  The first
-solve creates the drawing and session. The generic owner has no AGE or winding
-policy: `SlidingMeshPositioner` applies AGE positions directly to the owned
+`buildMagneticSweepMesh` → `XFemmSessionAnalysis` → `xfemm.femmsession`.
+The default draws a conventional sliding sector. The optional
+[tiled sweep](TILED_MAGNETIC_SWEEP.md) builds one field and one armature
+prototype and checks winding symmetry before repeating them. Both use the
+same observation code and query the unmeshed band with `getgapb` in degrees.
+`SlidingMeshPositioner` applies AGE positions directly to the owned
 session, while the sweep sets zero current using the names in the drawn circuit
 definitions. The same owned session is solved again at every position. Raw
 circuit linkage, cogging torque, tooth and air-gap

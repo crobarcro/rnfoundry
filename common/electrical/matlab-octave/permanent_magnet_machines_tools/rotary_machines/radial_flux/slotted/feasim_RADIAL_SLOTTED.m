@@ -254,10 +254,16 @@ function [ RawTorque, ...
     design.FluxDensityMagnitudeAirGapTheta = linspace (0, 2*design.thetap, NBpnts);
 
     % now get peak flux density in the air gap
-    [x, y] = pol2cart (design.FluxDensityMagnitudeAirGapTheta, ...
-                       repmat (design.Rgm, 1, NBpnts) );
-
-    Bmag = magn (session.getb (x, y));
+    if sliding_mesh
+        % The band centre has no triangles. Query the AGE in mechanical degrees.
+        B = session.getgapb(design.FemmProblem.AGEBoundNames{1}, ...
+                            rad2deg(design.FluxDensityMagnitudeAirGapTheta));
+        Bmag = hypot(B(:,1),B(:,2)).';
+    else
+        [x, y] = pol2cart (design.FluxDensityMagnitudeAirGapTheta, ...
+                           repmat (design.Rgm, 1, NBpnts) );
+        Bmag = magn (session.getb (x, y));
+    end
 
     design.FluxDensityMagnitudeAirGap = Bmag;
 

@@ -28,3 +28,8 @@ The [tiled winding tests](unit/winding/test_tiled_winding_overrides.m) run
 the standalone `Test_tiledwindingoverrides_RADIAL_SLOTTED` regression in
 both shared jobs. They also cover the [layout and sector limitations](../TILED_WINDING_OVERRIDES.md)
 without requiring an XFEMM installation.
+
+[Automatic sector tests](unit/fea_infrastructure/test_tiled_sector.m) check
+signed layer periodicity and the closed-ring fallback in the shared suite.
+The [tiled sweep guide](../TILED_MAGNETIC_SWEEP.md) covers the opt-in
+native mesh, sliding comparison and benchmark.

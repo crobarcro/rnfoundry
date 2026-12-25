@@ -12,8 +12,8 @@ directly from `machine.Armature.Winding`.
 For each prototype label, set its turns to `prototypeTurns(layer)` and its
 circuit to `overrides{layer}.circuit{1}`. Pass `overrides` as the third argument
 to `tiledmodel_mfemm(tiles, couplings, overrides)`. Preparing these values
-leaves the machine unchanged and requires no solver. The existing magnetic
-sweep still uses its sliding mesh.
+leaves the machine unchanged and requires no solver. For automatic model
+construction, use the [tiled magnetic sweep](TILED_MAGNETIC_SWEEP.md).
 
 For a completed legacy design, call the original helper.
 
@@ -59,3 +59,11 @@ Only after these checks, select the modelled slots in tile order from **both**
 vectors. Keep the original signed prototype turns, or recompute the relative
 scales if the prototype changes. If symmetry is uncertain, use the full
 machine. The helper neither selects a sector nor changes boundary conditions.
+
+For the concentric, zero-current radial machine, the sweep performs these
+checks automatically. To inspect the selected sector and the reduced records
+before drawing, call
+
+```matlab
+[sector, overrides, prototypeTurns] = rnfoundry.em.rotary.radial.resolveTiledSector(machine);
+```

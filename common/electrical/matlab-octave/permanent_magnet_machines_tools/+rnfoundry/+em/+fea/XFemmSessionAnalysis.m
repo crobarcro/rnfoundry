@@ -1,5 +1,5 @@
 classdef XFemmSessionAnalysis < handle
-    %XFEMMSESSIONANALYSIS Own one xfemm session and its input FEM file.
+    %XFEMMSESSIONANALYSIS Own one xfemm session and its FEM or tiled JSON file.
     %   This class deliberately contains no machine-topology or positioning
     %   policy. Topology-specific code operates on the owned Session.
     properties (SetAccess = private)
@@ -9,8 +9,12 @@ classdef XFemmSessionAnalysis < handle
     end
     methods
         function obj = XFemmSessionAnalysis(femmProblem, femFileName)
+            tiled = isfield(femmProblem,'xfemm') && ...
+                strcmp(femmProblem.xfemm.format,'tiled-magnetic');
             if nargin < 2 || isempty(femFileName)
-                femFileName = [tempname(), '_rnfoundry_em.fem'];
+                extension = '.fem';
+                if tiled, extension = '.json'; end
+                femFileName = [tempname(), '_rnfoundry_em', extension];
             end
             % EXIST does not reliably resolve package-qualified classes in
             % GNU Octave and can also report false before MATLAB loads the
@@ -23,16 +27,23 @@ classdef XFemmSessionAnalysis < handle
             obj.FemmProblem = femmProblem;
             obj.FemFileName = femFileName;
             try
-                writefemmfile(obj.FemFileName, obj.FemmProblem);
+                if tiled
+                    writeModel(obj.FemFileName,obj.FemmProblem);
+                else
+                    writefemmfile(obj.FemFileName, obj.FemmProblem);
+                end
                 obj.Session = xfemm.femmsession(obj.FemFileName);
             catch err
                 obj.cleanupFile();
                 rethrow(err);
             end
         end
-        function solve(obj)
+        function status = solve(obj)
             obj.requireSession();
-            obj.Session.solve();
+            status = obj.Session.solve();
+            if ~status.success
+                error('rnfoundry:em:XFemmSolveFailed','XFEMM did not converge.');
+            end
         end
         function delete(obj)
             if ~isempty(obj.Session)
@@ -58,4 +69,14 @@ classdef XFemmSessionAnalysis < handle
             end
         end
     end
+end
+
+function writeModel(filename,model)
+bytes = unicode2native(jsonencode(model),'UTF-8');
+fid = fopen(filename,'wb');
+if fid < 0, error('rnfoundry:em:ModelWriteFailed','Cannot open %s.',filename); end
+closeFile = onCleanup(@() fclose(fid)); %#ok<NASGU>
+if fwrite(fid,bytes,'uint8') ~= numel(bytes)
+    error('rnfoundry:em:ModelWriteFailed','Incomplete write to %s.',filename);
+end
 end

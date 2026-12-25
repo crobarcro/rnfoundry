@@ -29,8 +29,13 @@ for k=1:n
         'GatherIronLossData',false,'DrawCoilInsulation',drawCoilInsulation,'PhaseCurrents',zeros(machine.Armature.Winding.PhaseCount,1), ...
         extra{:}); %#ok<AGROW>
     direct(k,:)=flux; aPosition(k,:)=apos(:).'; bPosition(k,:)=bpos(:).'; %#ok<AGROW>
-    aIntegral(k,:,:,:)=reshape(aint,[1,size(aint,1),size(aint,2),size(aint,3)]); %#ok<AGROW>
-    bIntegral(k,:,:,:)=reshape(bint,[1,size(bint,1),size(bint,2),size(bint,3)]); %#ok<AGROW>
+    % Octave can insert a singleton slot dimension on an unallocated slice.
+    if k==1
+        aIntegral=zeros(n,size(aint,1),size(aint,2),size(aint,3));
+        bIntegral=zeros(n,size(bint,1),size(bint,2),size(bint,3));
+    end
+    aIntegral(k,:,:,:)=reshape(aint,[1,size(aint,1),size(aint,2),size(aint,3)]);
+    bIntegral(k,:,:,:)=reshape(bint,[1,size(bint,1),size(bint,2),size(bint,3)]);
     airGap(k,:)=d.FluxDensityMagnitudeAirGap; %#ok<AGROW>
     if k==1
         labels=d.StatorDrawingInfo.CoilLabelLocations;

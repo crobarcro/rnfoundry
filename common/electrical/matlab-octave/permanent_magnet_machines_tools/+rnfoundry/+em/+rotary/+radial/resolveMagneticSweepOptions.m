@@ -8,7 +8,7 @@ end
 if ~isstruct(options) || ~isscalar(options)
     error('rnfoundry:em:InvalidSweepOptions','options must be a scalar structure.');
 end
-allowed={'NPositions','PhaseCurrents','AirGapMaterial', ...
+allowed={'NPositions','PhaseCurrents','AirGapMaterial','MeshStrategy', ...
     'MagnetRegionMeshSize','BackIronRegionMeshSize','AirGapMeshSize', ...
     'OuterRegionsMeshSize','YokeRegionMeshSize','CoilRegionMeshSize', ...
     'ShoeGapRegionMeshSize'};
@@ -22,6 +22,7 @@ end
 d=machine.toLegacyStruct();
 resolved=struct();
 resolved.NPositions=10;
+resolved.MeshStrategy='sliding';
 resolved.PhaseCurrents=zeros(machine.Armature.Winding.PhaseCount,1);
 resolved.AirGapMaterial='Air';
 resolved.MagnetRegionMeshSize=meshArea(d.tm,d.Rmm*d.thetam,1/10);
@@ -52,6 +53,10 @@ value=min([5*w*fraction,5*h*fraction,sqrt(w^2+h^2)*fraction]);
 end
 
 function validateResolved(o,machine)
+if ~ischar(o.MeshStrategy) || ~isrow(o.MeshStrategy) || ...
+        ~any(strcmp(o.MeshStrategy,{'sliding','tiled'}))
+    error('rnfoundry:em:InvalidSweepOptions','MeshStrategy must be sliding or tiled.');
+end
 if ~(isscalar(o.NPositions)&&isnumeric(o.NPositions)&&isfinite(o.NPositions) ...
         && o.NPositions==fix(o.NPositions)&&o.NPositions>=2)
     error('rnfoundry:em:InvalidSweepOptions','NPositions must be an integer of at least two.');
