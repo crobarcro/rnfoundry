@@ -23,3 +23,8 @@ Test discovery is deliberately tiered: `run_unit_tests` discovers only
 roots. Real solver tests live under `tests/fea` and are run separately with
 `run_fea_tests` after setting `RNFOUNDRY_RUN_FEA_TESTS=1`; integration/native
 code tests may use `tests/integration` in future without entering Tier 1.
+
+The [tiled winding tests](unit/winding/test_tiled_winding_overrides.m) run
+the standalone `Test_tiledwindingoverrides_RADIAL_SLOTTED` regression in
+both shared jobs. They also cover the [layout and sector limitations](../TILED_WINDING_OVERRIDES.md)
+without requiring an XFEMM installation.
