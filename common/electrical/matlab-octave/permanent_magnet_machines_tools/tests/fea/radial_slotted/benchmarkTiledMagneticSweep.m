@@ -7,7 +7,7 @@ function report = benchmarkTiledMagneticSweep(machine,nPositions,repeats)
 if nargin < 2, nPositions = 10; end
 if nargin < 3, repeats = 1; end
 validateattributes(repeats,{'numeric'},{'scalar','integer','positive','finite'});
-strategies = {'sliding','tiled'};
+strategies = {'conventional','tiled'};
 before = machine.toStruct();
 for trial = 1:repeats
     order = [1 2];
@@ -27,7 +27,7 @@ for trial = 1:repeats
             elapsed,sweep.Provenance.NodeCount,sweep.Provenance.ElementCount);
     end
 end
-report.Speedup = median(report.sliding.Times(:,5))/median(report.tiled.Times(:,5));
+report.Speedup = median(report.conventional.Times(:,5))/median(report.tiled.Times(:,5));
 % Keep both original curves. Report errors on the last pair, without
 % shifting the phase, changing signs or rescaling the torque.
 for k = 1:2
@@ -50,7 +50,7 @@ report.SameSlotPositions = isequal(raw{1}.SlotVectorPotential.Position,raw{2}.Sl
     && isequal(raw{1}.SlotFlux.Position,raw{2}.SlotFlux.Position);
 for field = fieldnames(data).'
     name = field{1};
-    a = report.sliding.Values.(name);
+    a = report.conventional.Values.(name);
     b = report.tiled.Values.(name);
     assert(all(isfinite(a(:))) && all(isfinite(b(:))));
     if ~isequal(size(a),size(b))
@@ -60,4 +60,6 @@ for field = fieldnames(data).'
     report.Error.(name) = struct('ReferencePeak',max(abs(a(:))), ...
         'MaxAbsolute',max(abs(difference)),'RMS',sqrt(mean(difference.^2)));
 end
+% Retain the old report field for scripts that compare archived runs.
+report.sliding = report.conventional;
 end

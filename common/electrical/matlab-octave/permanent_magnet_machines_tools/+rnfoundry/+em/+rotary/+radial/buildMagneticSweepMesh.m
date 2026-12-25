@@ -1,7 +1,9 @@
 function [input, drawing] = buildMagneticSweepMesh(machine, d, o)
-%BUILDMAGNETICSWEEPMESH Draw a conventional sector or two XFEMM prototypes.
+%BUILDMAGNETICSWEEPMESH Draw one conventional model or two XFEMM prototypes.
 %   INPUT is the session input. DRAWING retains physical observation points
 %   and scaling independently of whether XFEMM repeats a mesh.
+% This entry point also accepts previously resolved option structs.
+o = rnfoundry.em.rotary.radial.resolveSweepStrategies(o,'magnetic');
 args = {'NWindingLayers',d.CoilLayers,'SplitSlot',d.CoilLayers==2 && d.yd==1, ...
     'CoilCurrent',o.PhaseCurrents,'MagnetRegionMeshSize',o.MagnetRegionMeshSize, ...
     'BackIronRegionMeshSize',o.BackIronRegionMeshSize,'AirGapMeshSize',o.AirGapMeshSize, ...
@@ -9,17 +11,26 @@ args = {'NWindingLayers',d.CoilLayers,'SplitSlot',d.CoilLayers==2 && d.yd==1, ..
     'RotorOuterRegionsMeshSize',o.OuterRegionsMeshSize, ...
     'YokeRegionMeshSize',o.YokeRegionMeshSize,'CoilRegionMeshSize',o.CoilRegionMeshSize, ...
     'ShoeGapRegionMeshSize',o.ShoeGapRegionMeshSize};
-if strcmp(o.MeshStrategy,'sliding')
-    pairs = max(1,ceil(d.pb/2));
+if strcmp(o.MeshStrategy,'conventional')
+    if strcmp(o.DomainReduction,'Auto')
+        % Preserve the established basic-winding drawing for existing callers.
+        pairs = max(1,ceil(d.pb/2));
+    else
+        sector = rnfoundry.em.rotary.radial.resolveMagneticSweepDomain(machine,o.DomainReduction);
+        pairs = sector.PolePairs;
+    end
     [input,field,armature] = slottedfemmprob_radial(d,args{:}, ...
         'NPolePairs',pairs,'DrawingType','SlidingMesh');
+    if field.NDrawnPoles == d.Poles
+        input = rnfoundry.em.rotary.radial.fullMachineHoles(input,d.Rgm);
+    end
     drawing = struct('Groups',input.Groups,'Circuits',input.Circuits, ...
         'AGEBoundNames',{input.AGEBoundNames},'NDrawnPoles',field.NDrawnPoles, ...
         'NDrawnSlots',armature.NDrawnSlots,'CoilLabelLocations',armature.CoilLabelLocations);
     return
 end
 
-[sector,overrides,turns] = rnfoundry.em.rotary.radial.resolveTiledSector(machine);
+[sector,overrides,turns] = rnfoundry.em.rotary.radial.resolveTiledSector(machine,o.DomainReduction);
 if isempty(which('tiledmodel_mfemm')) || isempty(which('jsonencode'))
     error('rnfoundry:em:TiledMeshUnavailable', ...
         'Tiled sweeps require XFEMM tiledmodel_mfemm and JSON encoding.');

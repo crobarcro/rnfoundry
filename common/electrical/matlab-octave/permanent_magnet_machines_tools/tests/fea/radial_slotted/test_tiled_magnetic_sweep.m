@@ -15,6 +15,15 @@ function compareMeshes(position)
 % This comparison changes the triangulation. The separate conventional
 % sweep tests retain the much tighter same-mesh legacy tolerances.
 report = benchmarkTiledMagneticSweep(makeTiledSweepMachine(position),10,1);
+assertEqual(report.sliding,report.conventional);
+for mesh={'conventional','tiled'}
+    p = report.(mesh{1}).Provenance;
+    assertEqual(p.MeshStrategy,mesh{1});
+    assertEqual(p.MotionStrategy,'SlidingMesh');
+    assertEqual(p.Rotation,p.MotionStrategy);
+    assertEqual(p.RequestedDomainReduction,'Auto');
+    assertEqual(p.DomainReduction,'PeriodicSector');
+end
 p = report.tiled.Provenance;
 assertEqual([p.NPolePairs p.NSlots p.SectorCopies],[1 6 6]);
 assertEqual(p.InstanceCount,7);

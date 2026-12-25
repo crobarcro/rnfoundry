@@ -851,17 +851,11 @@ function [FemmProblem, statorinfo] = stator_iron_boundary (FemmProblem, design, 
 
             else
 
-                % add the nodes to the problem
-                [FemmProblem, ~, nodeids] = addnodes_mfemm (FemmProblem, edgenodes(:,1), edgenodes(:,2));
-
-%                 statorinfo.node_id_set_stator_outer = [nodeids(1), nodeids(4)];
-                statorinfo.node_id_set_stator_inner = [nodeids(3), nodeids(4), nodeids(3)];
-%                 statorinfo.node_id_pair_stator_bottom_edge = [nodeids(1), nodeids(2)];
-%                 statorinfo.node_id_pair_stator_top_edge = [nodeids(4), nodeids(3)];
-
-                % arc from first slot bottom left corner to last slot top
-                % left corner
-                FemmProblem = addarcsegments_mfemm (FemmProblem, statorinfo.OuterNodes(4), statorinfo.OuterNodes(1), ...
+                % A closed ring needs only the two yoke nodes. Join the
+                % same slot corners as the two periodic half-arcs above.
+                [FemmProblem, ~, nodeids] = addnodes_mfemm (FemmProblem, edgenodes([3,4],1), edgenodes([3,4],2));
+                statorinfo.node_id_set_stator_outer = [nodeids(1), nodeids(2), nodeids(1)];
+                FemmProblem = addarcsegments_mfemm (FemmProblem, statorinfo.OuterNodes(3), statorinfo.OuterNodes(2), ...
                                                     rad2deg(((2*pi/design.Qs)-design.thetac(1))), ...
                                                     'InGroup', statorirongp);
 
