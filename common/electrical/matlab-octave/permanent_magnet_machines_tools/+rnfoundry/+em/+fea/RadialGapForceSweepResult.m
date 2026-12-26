@@ -6,11 +6,13 @@ classdef RadialGapForceSweepResult
     properties (SetAccess = private)
         Displacements
         ClosingForce
+        ForceX
+        ForceY
         Provenance
     end
     methods
-        function obj = RadialGapForceSweepResult(displacements,force,provenance)
-            if nargin ~= 3 || ~isnumeric(displacements) || ~isnumeric(force) ...
+        function obj = RadialGapForceSweepResult(displacements,force,provenance,components)
+            if (nargin ~= 3 && nargin ~= 4) || ~isnumeric(displacements) || ~isnumeric(force) ...
                     || ~isreal(displacements) || ~isreal(force) ...
                     || ~isvector(displacements) || ~isvector(force) ...
                     || isempty(displacements) || numel(displacements) ~= numel(force) ...
@@ -21,6 +23,15 @@ classdef RadialGapForceSweepResult
             end
             obj.Displacements = displacements(:);
             obj.ClosingForce = force(:);
+            if nargin==4
+                if ~isnumeric(components) || ~isreal(components) || ...
+                        ~isequal(size(components),[numel(force),2]) || ...
+                        any(~isfinite(components(:))) || any(abs(components(:,1))~=force(:))
+                    error('rnfoundry:em:InvalidRadialGapForceSweepResult','Expected signed x/y forces aligned with |Fx|.');
+                end
+                obj.ForceX=components(:,1);
+                obj.ForceY=components(:,2);
+            end
             obj.Provenance = provenance;
         end
     end

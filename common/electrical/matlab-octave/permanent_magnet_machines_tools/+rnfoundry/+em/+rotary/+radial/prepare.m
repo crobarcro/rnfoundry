@@ -4,7 +4,7 @@ function [prepared,raw]=prepare(machine,options)
 %   OPTIONS.Magnetic contains sweep options (including MeshStrategy).
 %   OPTIONS.NSkewPositions defaults to 10, OPTIONS.IncludeLosses to true.
 %   OPTIONS.GapForce defaults to [] (disabled). Supply a scalar options
-%   struct to invoke the existing full-machine eccentric remesh service.
+%   struct for full-ring remeshing or tiled annular displacement.
 %   Inductance shares the region settings but uses stationary d/q solves.
 if nargin<2, options=struct(); end
 if ~isstruct(options) || ~isscalar(options) || ...

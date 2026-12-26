@@ -35,7 +35,7 @@ signed layer periodicity and the closed-ring fallback in the shared suite.
 check the `sliding` alias for `conventional` meshing, the shared
 `SlidingMesh` motion strategy and the domain reduction policy.
 [Gap-force tests](unit/gap_force/test_gap_force_models.m) check the
-full-machine remeshing constraints. The [sweep guide](../TILED_MAGNETIC_SWEEP.md)
+full-ring motion constraints. The [sweep guide](../TILED_MAGNETIC_SWEEP.md)
 covers opt-in domain tests, conventional and tiled comparisons and timing.
 
 ## Radial-slotted offline preparation

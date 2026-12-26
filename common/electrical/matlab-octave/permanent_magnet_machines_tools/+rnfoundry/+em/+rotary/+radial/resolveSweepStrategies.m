@@ -9,10 +9,17 @@ switch sweep
         domains = {'Auto','FullMachine','PeriodicSector'};
         id = 'rnfoundry:em:InvalidSweepOptions';
     case 'gap force'
-        meshes = {'conventional'};
-        motion = 'Remesh';
-        domains = {'FullMachine'};
         id = 'rnfoundry:em:InvalidGapForceSweepOptions';
+        meshes = {'conventional','tiled'};
+        if ~isfield(options,'MeshStrategy') && isfield(options,'MotionStrategy') ...
+                && ischar(options.MotionStrategy) && strcmpi(options.MotionStrategy,'AnnularDisplacement')
+            options.MeshStrategy='tiled';
+        end
+        motion = 'Remesh';
+        if strcmp(choice('MeshStrategy',meshes),'tiled')
+            motion = 'AnnularDisplacement';
+        end
+        domains = {'FullMachine'};
     otherwise
         error('rnfoundry:em:InvalidSweepOptions','Unknown radial sweep type.');
 end

@@ -8,8 +8,8 @@ to combine this sweep with circuit, loss and mass calculations.
 
 | Option | Magnetic sweep | Eccentric gap-force sweep |
 |---|---|---|
-| `MeshStrategy` | `'conventional'` (default), `'tiled'` | `'conventional'` |
-| `MotionStrategy` | `'SlidingMesh'` | `'Remesh'` |
+| `MeshStrategy` | `'conventional'` (default), `'tiled'` | `'conventional'` (default), `'tiled'` |
+| `MotionStrategy` | `'SlidingMesh'` | `'Remesh'` (default), `'AnnularDisplacement'` |
 | `DomainReduction` | `'Auto'` (default), `'FullMachine'`, `'PeriodicSector'` | `'FullMachine'` |
 
 Use character vectors. Values are case-insensitive. The tables and results
@@ -36,8 +36,10 @@ The moving field is on the inner ring for an external armature and the outer
 ring for an internal armature.
 
 The eccentric `runRadialSlottedGapForceSweep` translates the field assembly
-and rebuilds a conventional full-machine mesh at each displacement. Supply
-`Displacements` in metres. Its three strategy values are fixed and optional.
+towards negative global x, with the shaft held at fixed angle. By default
+it rebuilds a full-machine mesh at every displacement. The [annular
+displacement guide](ANNULAR_GAP_FORCE.md) describes how to use one tiled
+conforming mesh and how to interpret its quality and force diagnostics.
 Angular remeshing and antiperiodic sectors (`'AntiperiodicSector'`) are
 unsupported. An incompatible choice raises an error before starting XFEMM.
 Legacy solver switches such as `RotationMethod` remain outside this API.
