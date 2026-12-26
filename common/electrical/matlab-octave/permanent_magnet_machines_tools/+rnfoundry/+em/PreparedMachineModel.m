@@ -24,6 +24,12 @@ classdef PreparedMachineModel
             obj.Circuit=[]; obj.Losses=[]; obj.GapForce=gapForce;
             obj.MassProperties=[]; obj.Diagnostics=[];
         end
+        function result = withProperties(obj,raw)
+            result=obj;
+            [mass,diagnostics]=rnfoundry.em.rotary.radial.prepareRadialSlottedProperties(obj.Machine,raw);
+            result.MassProperties=mass;
+            result.Diagnostics=diagnostics;
+        end
         function result = withLosses(obj,raw)
             result=obj;
             result.Losses=rnfoundry.em.rotary.radial.prepareRadialSlottedLosses(obj.Machine,raw,obj.Magnetic);

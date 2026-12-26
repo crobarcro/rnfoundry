@@ -65,3 +65,19 @@ optim) or RNFoundry mlsei and its MEX. The native loss comparison runs
 finfun_RADIAL_SLOTTED and lossforces_AM on the same field samples with
 matched analytic area. The separate raw comparisons use independent
 conventional sessions for both armature orientations.
+
+## Mass and diagnostics (2F)
+
+`prepared.withProperties(sweep)` adds single-stack volumes (m³), masses
+(kg), hollow-cylinder field inertia (kg m²) and open-circuit diagnostics.
+Set Density (kg/m³) on the component material. A struct containing Name
+and physical metadata can refer to a magnetic library material. Without
+explicit density the legacy defaults apply (magnets 7500, iron 7800,
+copper 8960). Each part reports DensitySource. Supports and epoxy retain
+the legacy zero contributions. Armature iron uses the already scaled
+whole-machine block area.
+
+Peak B values are maxima over the sweep. Nominal force (N) and stress (Pa)
+use the first-position projection in the modelled domain. A full ring can
+cancel this resultant. It is neither a local tooth load nor the eccentric
+force curve. The stored domain identifies this limitation.
