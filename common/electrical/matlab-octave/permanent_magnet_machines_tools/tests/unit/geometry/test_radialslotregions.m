@@ -246,9 +246,17 @@ assertExceptionThrown(@() radialslotgeometry([.075 .095],.016,.024,.052,.009,.00
 end
 
 function test_divider_crosses_curved_base_without_changing_perimeter()
+% At .51 the Cartesian and equal-area dividers can lie on adjacent chords.
+% At .60 the Cartesian divider ends at existing boundary nodes.
+for f=[.51 .6]
+    checkCurvedBase(f);
+end
+end
+
+function checkCurvedBase(f)
 for side='io'
     args={[.7 .9]*pi/18,.28*pi/18,.01,.02,.002,.0006,.245,side, ...
-          'CoilBaseFraction',.6,'CoilInsulationThickness',.0002};
+          'CoilBaseFraction',f,'CoilInsulationThickness',.0002};
     for insulated=[false true]
         one=radialslotregions(args{:},'DrawCoilInsulation',insulated);
         two=radialslotregions(args{:},'DrawCoilInsulation',insulated,'NWindingLayers',2);

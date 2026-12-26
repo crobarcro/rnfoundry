@@ -25,9 +25,12 @@ if opts.DrawCoilInsulation && opts.NWindingLayers>1 && ~opts.SplitSlot && strcmp
     plain=varargin;
     for kk=9:2:numel(plain), if strcmp(plain{kk},'DrawCoilInsulation'), plain{kk+1}=false; end; end
     unins=radialslotgeometry(plain{:}); ur=unins.PartitionDiagnostics.PartitionPositions;
-    [geom,ids]=attachDivider(geom,legacyArgs,opts,ur); io=1;
+    [geom,ids]=attachDivider(geom,legacyArgs,opts,ur);
     geom.PartitionEdgeIds=ids; geom.CoilRadialBounds=unins.CoilRadialBounds;
-    for kk=1:numel(ids), [geom,ok]=candidateAtRadius(geom,ids(io(kk)),ur(kk)); if ~ok, error('rnfoundry:geometry:NoSafePartition','Insulation boundary cannot accept frozen divider.'); end; end
+    [geom,ok]=candidateAtRadius(geom,ids,ur);
+    if ~ok
+        error('rnfoundry:geometry:NoSafePartition','Insulation boundary cannot accept frozen divider.');
+    end
     inner=radialslotcumulativearea(geom,ids,'inner'); outer=radialslotcumulativearea(geom,ids,'outer'); achieved=[inner;outer]; diag=unins.PartitionDiagnostics; diag.AchievedRegionAreas=achieved; diag.RelativeAreaImbalance=(max(achieved)-min(achieved))/mean(achieved); diag.PartitionPositions=ur; geom.PartitionDiagnostics=diag; return;
 end
 if opts.SplitSlot
@@ -39,6 +42,16 @@ elseif strcmp(opts.LayerPartitionMode,'legacy-local')
 elseif strcmp(opts.LayerPartitionMode,'equal-physical-area') && opts.NWindingLayers==2
     [geom,ids]=attachDivider(geom,legacyArgs,opts,[]);
     [geom,diag]=equalRadialPartitions(geom,opts,ids);
+    if isempty(diag)
+        % The Cartesian divider is on a different chord from the physical
+        % half-area point. Find the chord that actually brackets the root.
+        [geom,ids]=splitBoundary(geom,legacyArgs,opts,[]);
+        [geom,diag]=equalRadialPartitions(geom,opts,ids);
+        if isempty(diag)
+            error('rnfoundry:geometry:NonMonotonicPartition', ...
+                'Physical cumulative area does not bracket its target.');
+        end
+    end
     geom.PartitionDiagnostics=diag;
     return;
 elseif strcmp(opts.LayerPartitionMode,'equal-physical-area')
@@ -86,7 +99,7 @@ for q=1:numel(ids)
     [glo,oklo]=candidateAtRadius(geom,edgeId,lo); [ghi,okhi]=candidateAtRadius(geom,edgeId,hi);
     if ~(oklo&&okhi), error('rnfoundry:geometry:NoSafePartition','No valid divider bracket exists.'); end
     flo=cumulativeArea(glo,ord,q)-target; fhi=cumulativeArea(ghi,ord,q)-target;
-    if flo*fhi>0, error('rnfoundry:geometry:NonMonotonicPartition','Physical cumulative area does not bracket its target.'); end
+    if flo*fhi>0, diag=[]; return; end
     for it=1:opts.PartitionMaxIterations
         mid=(lo+hi)/2; [gm,ok]=candidateAtRadius(geom,edgeId,mid);
         if ~ok, error('rnfoundry:geometry:NoSafePartition','A divider could not intersect both authoritative sides.'); end
@@ -267,6 +280,10 @@ if size(attachments,1)==2
         end
     end
 end
+[g,eid]=splitBoundary(g,args,opts,frozenRadius);
+end
+
+function [g,eid]=splitBoundary(g,args,opts,frozenRadius)
 for k=9:2:numel(args)
     if strcmp(args{k},'NWindingLayers'), args{k+1}=1; end
 end
