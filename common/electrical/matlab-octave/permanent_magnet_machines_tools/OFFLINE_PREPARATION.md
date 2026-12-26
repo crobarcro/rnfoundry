@@ -20,13 +20,14 @@ phaseR = prepared.Circuit.ReferenceDCPhaseResistance;
 sweep. Its magnetic fits, losses, mass and diagnostics share those samples.
 `raw.Inductance` contains the two additional stationary solves. The returned
 values retain no solver sessions. The machine remains unchanged.
+Reuse the prepared value for [dynamic simulations](RADIAL_SLOTTED_DYNAMICS.md).
 
 | Option | Default | Effect |
 |---|---|---|
 | `Magnetic` | `struct()` | [Angular sweep settings](TILED_MAGNETIC_SWEEP.md), including region sizes shared with the stationary solves |
 | `NSkewPositions` | `10` | Positive integer number of axial sections in the magnetic fits |
 | `IncludeLosses` | `true` | Collect core fields and fit both losses. Set to `false` to omit the fits and their constrained solver dependency |
-| `GapForce` | `[]` | Leave both gap-force sections empty. A scalar options struct opts into the existing full-ring remesh sweep |
+| `GapForce` | `[]` | Leave both gap-force sections empty. A scalar options struct enables the [full-ring force sweep](ANNULAR_GAP_FORCE.md) with its own mesh and motion settings |
 
 For raw core fields without loss fitting, set `IncludeLosses=false` and
 `Magnetic.CollectCoreField=true`. To run just an open-circuit study on

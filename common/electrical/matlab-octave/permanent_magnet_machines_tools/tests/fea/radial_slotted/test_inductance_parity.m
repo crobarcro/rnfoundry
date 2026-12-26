@@ -21,6 +21,11 @@ for k=1:2
         assertEqual(size(raw.Magnetic.CoreField.Bx,2),5);
         assertTrue(isempty(p.Losses) && p.MassProperties.Total>0);
         assertEqual(p.Circuit.DAxisInductance.Self,a.DAxis.SelfInductance);
+        scenario=struct('Time',linspace(0,.002,11),'Speed',30, ...
+            'RlVRp',2,'IncludeLosses',false);
+        r=rnfoundry.em.rotary.radial.simulate(p,scenario);
+        assertTrue(r.ReachedEnd && any(r.Power.Copper>0));
+        assertElementsAlmostEqual(r.Torque.Total.*r.Speed,-r.Power.Converted,'absolute',1e-8);
     else
         a=rnfoundry.em.rotary.radial.runRadialSlottedInductance(m);
     end
