@@ -24,6 +24,10 @@ classdef PreparedMachineModel
             obj.Circuit=[]; obj.Losses=[]; obj.GapForce=gapForce;
             obj.MassProperties=[]; obj.Diagnostics=[];
         end
+        function result = withInductance(obj,raw)
+            result=obj;
+            result.Circuit=rnfoundry.em.rotary.radial.prepareRadialSlottedCircuit(obj.Machine,raw);
+        end
         function result = withGapForce(obj,gapForce)
             if ~isempty(gapForce) && ~isa(gapForce,'rnfoundry.em.RadialGapForceModel')
                 error('rnfoundry:em:InvalidPreparedMachineModel','GapForce has an invalid type.');
