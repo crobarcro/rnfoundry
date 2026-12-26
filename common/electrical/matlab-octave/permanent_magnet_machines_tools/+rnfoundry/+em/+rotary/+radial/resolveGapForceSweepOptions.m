@@ -19,7 +19,7 @@ if ~isnumeric(d) || ~isreal(d) || ~isvector(d) || isempty(d) ...
     error('rnfoundry:em:InvalidGapForceSweepOptions', ...
         'Displacements must be a finite real vector in [0,g).');
 end
-options.Displacements=d(:);
+options.Displacements=double(d(:));
 tiled=strcmp(options.MeshStrategy,'tiled');
 if ~tiled
     if any(isfield(options,{'TracePitchDegrees','GapLayers','WarmStart','QualityLimits'}))
@@ -40,7 +40,13 @@ if ~isnumeric(p) || ~isscalar(p) || ~isreal(p) || ~isfinite(p) || p<=0 || ...
     error('rnfoundry:em:InvalidGapForceSweepOptions', ...
         'Expected a positive pitch, 1..256 layers, logical WarmStart and three nonnegative limits.');
 end
-options.QualityLimits=reshape(q,1,3);
+% XFEMM indexes strip nodes with signed integer indices.
+if (double(n)+1)*360/double(p)>double(intmax('int32'))
+    error('rnfoundry:em:InvalidGapForceSweepOptions','The requested strip exceeds the native index range.');
+end
+options.TracePitchDegrees=double(p);
+options.GapLayers=double(n);
+options.QualityLimits=reshape(double(q),1,3);
 % Leave room for nodes on polygonal faces, while retaining 99.8% of g.
 if any(d>=.998*machine.g)
     error('rnfoundry:em:InsufficientCollar','Displacement reaches the deformable collar limit. Use Remesh.');
