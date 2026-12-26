@@ -20,6 +20,7 @@ phaseR = prepared.Circuit.ReferenceDCPhaseResistance;
 sweep. Its magnetic fits, losses, mass and diagnostics share those samples.
 `raw.Inductance` contains the two additional stationary solves. The returned
 values retain no solver sessions. The machine remains unchanged.
+Reuse the prepared value for [dynamic simulations](RADIAL_SLOTTED_DYNAMICS.md).
 
 | Option | Default | Effect |
 |---|---|---|

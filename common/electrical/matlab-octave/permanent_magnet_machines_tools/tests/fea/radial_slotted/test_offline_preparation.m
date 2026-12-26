@@ -12,6 +12,7 @@ assertTrue(isempty(p.GapForce) && isempty(raw.GapForce));
 assertEqual(size(raw.Magnetic.CoreField.Bx,2),10);
 assertEqual(p.Circuit.DAxisInductance.Mutual,raw.Inductance.DAxis.MutualInductance);
 legacy=legacyPreparedReference(m,raw.Magnetic);
+checkDynamics(p,raw.Inductance,legacy);
 assertElementsAlmostEqual(p.MassProperties.Total,legacy.TotalMass,'absolute',1e-12);
 assertElementsAlmostEqual(p.MassProperties.Field.PolarMomentOfInertia, ...
     legacy.RotorMomentOfInertia,'absolute',1e-14);
@@ -64,4 +65,49 @@ assertElementsAlmostEqual(p.Magnetic.FluxLinkageModel.evaluate(grid), ...
 assertElementsAlmostEqual(p.Losses.Core.evaluate(.1,100),-100*fi,'absolute',1e-9);
 assertElementsAlmostEqual(p.Losses.WindingExternalFieldEddyCurrentLossModel.evaluate(.1,100), ...
     -100*fe,'absolute',1e-10);
+end
+
+function checkDynamics(p,inductance,d)
+% Same FEA data, independent legacy circuit assembly and ODE evaluation.
+d.FieldDirection=1;
+d.CoilInductance=[inductance.DAxis.SelfInductance inductance.DAxis.MutualInductance];
+d=rmfield(d,'PhaseInductance');
+d.RlVRp=2; d.LgVLc=.25;
+o=struct('LoadModel','Simple RL Circuit','NoOfMachines',2, ...
+    'TempDependantResistivity',false,'FreqDependantResistance',false);
+d=circuitprops_AM(d,o);
+s=struct('Time',linspace(0,.01,21),'Speed',-30,'InitialAngle',.1, ...
+    'RlVRp',2,'LgVLc',.25,'NoOfMachines',2,'ODEOptions',odeset('RelTol',1e-10,'AbsTol',1e-12,'MaxStep',1e-5));
+run=rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s);
+r=run.run();
+assertTrue(r.ReachedEnd);
+assertElementsAlmostEqual(run.Scenario.TotalL,d.L,'absolute',1e-12);
+for k=1:numel(r.Time)
+    cur=r.PhaseCurrent(k,:).';
+    [te,~,emf,~,design]=machineodesim_AM(d,o,r.Angle(k),0,r.Speed(k),0,cur/d.Branches);
+    di=circuitode_linear(cur,emf,design);
+    [extra,parts]=torquefcn_RADIAL_SLOTTED(d,o,r.Angle(k),r.Speed(k),emf,cur);
+    assertElementsAlmostEqual(r.CurrentDerivative(k,:),di.','absolute',1e-7);
+    assertElementsAlmostEqual(r.EMF(k,:),emf.','absolute',1e-9);
+    assertElementsAlmostEqual([r.Torque.CoreLoss(k) r.Torque.WindingLoss(k) ...
+        r.Torque.Cogging(k)],parts(3:5),'absolute',1e-9);
+    assertElementsAlmostEqual(r.Torque.Total(k),te+extra,'absolute',1e-9);
+end
+for speed=[-.005 0 .0005 30]
+    s.Speed=speed;
+    sim=rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s);
+    [~,at]=sim.evaluate(0,sim.InitialState);
+    tq=torquefcn_RADIAL_SLOTTED(d,o,s.InitialAngle,speed,at.EMF.',sim.InitialState);
+    assertElementsAlmostEqual(at.Torque.Total,tq,'absolute',1e-9);
+end
+% The original prescribed motion entry point needs the optional ppuval MEX.
+% Use the same kernels and exact constant speed in the portable comparison.
+[~,currents]=ode45(@(t,y)legacyRhs(t,y,d,o,s.InitialAngle,-30),s.Time,run.InitialState,s.ODEOptions);
+disp(['Maximum current trajectory difference (A) ' num2str(max(abs(r.PhaseCurrent(:)-currents(:))))]);
+assertElementsAlmostEqual(r.PhaseCurrent,currents,'absolute',1e-6);
+end
+
+function dy=legacyRhs(t,current,d,o,initial,speed)
+[~,~,emf,~,d]=machineodesim_AM(d,o,initial+speed*t,0,speed,0,current/d.Branches);
+dy=circuitode_linear(current,emf,d);
 end

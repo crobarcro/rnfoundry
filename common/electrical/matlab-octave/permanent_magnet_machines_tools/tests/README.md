@@ -73,3 +73,17 @@ integrated comparisons pass identical samples to legacy preparation to isolate
 fitting and scaling differences. They cover conventional internal and tiled
 external armatures, including a single layer without loss fits and a
 fractional-slot double-layer tooth winding.
+
+## Gap-force and dynamic checks
+
+The shared suite includes [dynamics](unit/dynamics) with synthetic raw
+samples, analytical RL and shaft responses, and independent legacy torque
+and circuit equations. The native MATLAB job adds a loaded simulation to
+`inductance_parity` and runs `annular_displacement` with XFEMM #189 or newer.
+
+Use the same opt-in loop above with `gap_force_femmsession_parity` for the
+long [nonlinear full-ring comparison](../ANNULAR_GAP_FORCE.md). With the
+loss fitting dependencies, `offline_preparation` compares time histories
+using the legacy circuit and torque paths. `prepared_annular_dynamics`
+exercises a single [prepared machine](../RADIAL_SLOTTED_DYNAMICS.md) with
+tiled rotation, eccentric force, losses and a coupled loaded shaft.
