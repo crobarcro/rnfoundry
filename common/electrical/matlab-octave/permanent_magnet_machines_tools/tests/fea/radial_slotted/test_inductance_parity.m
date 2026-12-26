@@ -33,3 +33,23 @@ for k=1:2
     assertTrue(all(abs(actual./reference(k,:)-1)<.002));
 end
 end
+
+function test_two_pole_stationary_drawings_mark_the_bore()
+% A full pole pair closes the ring. There are no radial cuts to bound the
+% central void and no sliding band to exclude from the stationary solve.
+for orientation={'external','internal'}
+    side=orientation{1};
+    ref=makeTiledSweepMachine(side);
+    source=ref.toLegacyStruct();
+    d=rnfoundry.em.test.baseInput(side,2);
+    d.Poles=2; d.yd=3; d.thetam=.8*pi;
+    d.thetacg=.50*pi/3; d.thetacy=.60*pi/3; d.thetasg=.15*pi/3;
+    d.WindingLayout=struct('Phases',source.WindingLayout.Phases(1:6,:), ...
+        'Coils',repmat([1 4 3 6 5 2],2,1));
+    d.MagFEASimMaterials=source.MagFEASimMaterials;
+    m=rnfoundry.em.rotary.radial.SlottedPMMachine.fromThicknesses(d);
+    a=rnfoundry.em.rotary.radial.runRadialSlottedInductance(m);
+    assertEqual(a.Provenance.SectorCopies,1);
+    assertTrue(a.DAxis.SelfInductance>0 && a.QAxis.SelfInductance>0);
+end
+end

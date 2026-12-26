@@ -34,6 +34,11 @@ p=slottedfemmprob_radial(d,'FractionalPolePosition',position,'NPolePairs',pairs,
     'StatorOuterRegionsMeshSize',o.OuterRegionsMeshSize, ...
     'AirGapMeshSize',o.AirGapMeshSize,'ShoeGapRegionMeshSize',o.ShoeGapRegionMeshSize, ...
     'YokeRegionMeshSize',o.YokeRegionMeshSize,'CoilRegionMeshSize',o.CoilRegionMeshSize);
+% A closed stationary drawing has a meshed air gap and an empty bore.
+% The FEM writer needs the bore in its hole list even for one pole pair.
+if 2*pairs==d.Poles
+    p=rnfoundry.em.rotary.radial.fullMachineHoles(p);
+end
 analysis=rnfoundry.em.fea.XFemmSessionAnalysis(p);
 cleanup=onCleanup(@() delete(analysis)); %#ok<NASGU>
 analysis.solve();

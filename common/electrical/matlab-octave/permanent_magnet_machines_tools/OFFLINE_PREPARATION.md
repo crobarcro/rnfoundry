@@ -43,6 +43,11 @@ its own analytic area before linkage fitting. The raw `CoilArea` (first
 layer) and `SlotVectorPotential.MeasuredLayerAreas` are retained for
 diagnostics. Changing them leaves the fitted linkage unchanged.
 
+The bounded XFEMM area tests also cover two curved slot bases with
+`tcb/tc` equal to 0.51 and 0.60, with and without insulation for both
+armature orientations. The largest observed relative difference for those
+eight drawings was 0.058% in Octave 9.4, within the existing 0.1% bound.
+
 ## Inductance and reference resistance (2D)
 
 `runRadialSlottedInductance(machine,regionSettings)` uses two conventional
@@ -52,6 +57,11 @@ and records both linkage signs. The positions in pole spans are the half
 coil pitch minus 0.5 and 0.25. This reproduces the legacy position convention.
 The legacy inductance drawing uses ordinary radial partitions even at pitch
 one. Main magnetic sweeps retain their own SplitSlot convention.
+
+When the basic excitation domain fills the machine, the stationary
+drawing marks the bore as a hole and meshes the entire air gap. Two-pole
+tests check successful d/q solves for both orientations. The numerical
+file-solver comparison below covers the 12-pole sector cases.
 
 The signed layout must repeat exactly on the basic winding domain with
 complete, equally populated phases. No symmetry is inferred from open-circuit
