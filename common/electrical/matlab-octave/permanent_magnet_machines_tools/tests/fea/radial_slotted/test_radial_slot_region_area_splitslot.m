@@ -48,3 +48,17 @@ a=rnfoundry.em.rotary.radial.coilRegionAreas(machine,insulated);
 assertEqual(numel(r.CoilAreas),numel(a));
 assertTrue(all(abs(r.CoilAreas-a)./a<=1e-3));
 end
+
+function test_divider_on_curved_base_matches_bounded_femm()
+ref=makeTiledSweepMachine('external');
+for side={'internal','external'}
+    for fraction=[.51 .60]
+        d=rnfoundry.em.test.baseInput(side{1},2);
+        d.tc(2)=d.tc(1)*fraction;
+        d.WindingLayout=ref.Armature.Winding.Layout;
+        m=rnfoundry.em.rotary.radial.SlottedPMMachine.fromThicknesses(d);
+        checkAreas(m,false);
+        checkAreas(m,true);
+    end
+end
+end

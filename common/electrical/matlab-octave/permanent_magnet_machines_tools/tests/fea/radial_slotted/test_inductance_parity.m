@@ -11,7 +11,19 @@ reference=[.00120614062229 .000189430211678 .0012062494823 .000189451696255
 positions={'external','internal'};
 for k=1:2
     m=makeTiledSweepMachine(positions{k}); before=m.toStruct();
-    a=rnfoundry.em.rotary.radial.runRadialSlottedInductance(m);
+    if k==1
+        % Also exercise orchestration and raw core acquisition in the
+        % native CI tier without adding a constrained-fit dependency.
+        o=struct('IncludeLosses',false,'Magnetic', ...
+            struct('NPositions',5,'CollectCoreField',true));
+        [p,raw]=rnfoundry.em.rotary.radial.prepare(m,o);
+        a=raw.Inductance;
+        assertEqual(size(raw.Magnetic.CoreField.Bx,2),5);
+        assertTrue(isempty(p.Losses) && p.MassProperties.Total>0);
+        assertEqual(p.Circuit.DAxisInductance.Self,a.DAxis.SelfInductance);
+    else
+        a=rnfoundry.em.rotary.radial.runRadialSlottedInductance(m);
+    end
     assertEqual(m.toStruct(),before);
     assertEqual([a.DAxis.Position a.QAxis.Position],[0 .25]);
     assertEqual(a.Provenance.CoilsPerModelledPhase,2);

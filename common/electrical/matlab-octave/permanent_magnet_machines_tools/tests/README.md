@@ -60,6 +60,11 @@ for name = {'inductance_parity','loss_parity','offline_preparation'}
 end
 ```
 
+The MATLAB native job runs both the area checks and `inductance_parity`.
+This includes a short conventional sweep with core observations and loss
+fits disabled. The separate loss and full preparation tests require the
+constrained solver and remain opt-in.
+
 The inductance fixture uses an independent file-solver baseline. The
 integrated comparisons pass identical samples to legacy preparation to isolate
 fitting and scaling differences. They cover conventional internal and tiled

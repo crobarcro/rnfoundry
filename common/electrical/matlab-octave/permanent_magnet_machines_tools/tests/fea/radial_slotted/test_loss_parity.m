@@ -4,7 +4,14 @@ initTestSuite;
 end
 
 function test_real_tiled_fields_against_legacy_fits()
-m=makeTiledSweepMachine('external');
+compareFits(makeTiledSweepMachine('external'));
+end
+
+function test_single_layer_tiled_fields_against_legacy_fits()
+compareFits(makePreparationMachine('single'));
+end
+
+function compareFits(m)
 s=rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(m, ...
     struct('CollectCoreField',true,'MeshStrategy','tiled'));
 base=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(m,s);
