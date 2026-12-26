@@ -17,6 +17,7 @@ end
 function [area,loop,meanRadius]=adjacentLoop(g,eid,direction)
 startFrom=edgeNode(g.Edges(eid),direction,1); currentEdge=eid; currentDirection=direction;
 area=0; loopEdges=[]; loopDirections=[]; radii=[];
+ends=vertcat(g.Edges.NodeIds);
 for step=1:(2*numel(g.Edges)+1)
     e=g.Edges(currentEdge); ids=e.NodeIds; if currentDirection<0, ids=fliplr(ids); end
     p=g.Nodes(ids,:); area=area+greenareaedge(p,e,currentDirection);
@@ -24,7 +25,7 @@ for step=1:(2*numel(g.Edges)+1)
     radii(end+1)=mean(sqrt(sum(p.^2,2))); %#ok<AGROW>
     at=ids(2);
     if at==startFrom, loop=struct('EdgeIds',loopEdges,'Directions',loopDirections); meanRadius=mean(radii); return; end
-    incident=find(arrayfun(@(x) any(x.NodeIds==at),g.Edges));
+    incident=find(ends(:,1)==at | ends(:,2)==at);
     candidates=[]; candidateDirections=[]; candidateAngles=[];
     incomingReverse=tangent(g.Nodes,e,-currentDirection);
     for k=incident(:)'

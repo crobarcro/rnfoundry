@@ -19,7 +19,7 @@ fields=[fields,orientationFields];
 for k=1:numel(fields)
     if isfield(legacy,fields{k})
         if isequal(isnan(modern.(fields{k})),isnan(legacy.(fields{k}))) ...
-                && all(isnan(legacy.(fields{k}))(:))
+                && all(all(isnan(legacy.(fields{k}))))
             continue;
         end
         try

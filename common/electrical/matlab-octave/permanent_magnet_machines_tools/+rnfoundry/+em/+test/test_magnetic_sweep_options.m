@@ -1,6 +1,6 @@
 function test_magnetic_sweep_options()
 d=rnfoundry.em.test.baseInput('external',2);
-m=rnfoundry.em.rotary.radial.SlottedPMMachine.fromRatios(d);
+m=rnfoundry.em.rotary.radial.SlottedPMMachine.fromThicknesses(d);
 bad={{'SolveMethod','femmsession'},{'UseFemm',true},{'QuietFemm',true}, ...
      {'RotationMethod','SlidingMesh'}};
 for k=1:numel(bad)

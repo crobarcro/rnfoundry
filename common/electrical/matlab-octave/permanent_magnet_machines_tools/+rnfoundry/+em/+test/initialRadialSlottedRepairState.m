@@ -4,6 +4,7 @@ function design = initialRadialSlottedRepairState(space, chrom)
 %   assertion, and completedesign; fixtures using it keep earlier repairs off.
 candidate=space.decode(chrom);
 design=candidate.toLegacyStruct();
+if isnumeric(design.qc), [n,d]=rat(design.qc); design.qc=fr(n,d); end
 if strcmp(design.ArmatureType,'external')
     design.Ryi=design.Ryo-design.ty;
     design.Rtsb=design.Ryi-design.tc(1);
