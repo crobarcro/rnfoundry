@@ -92,6 +92,8 @@ jobs:
           repository: MOxUnit/MOxUnit
           ref: ${{ env.MOXUNIT_COMMIT }}
           path: .ci-tools/MOxUnit
+      - name: Initialise pinned input checks for internal-armature drawings
+        run: git submodule update --init -- common/matlab-octave/matlab-octave-input-checking
       - name: Check out latest XFEMM development branch
         uses: actions/checkout@v6
         with:

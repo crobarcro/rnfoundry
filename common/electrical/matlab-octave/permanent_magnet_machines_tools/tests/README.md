@@ -45,6 +45,9 @@ transformations, value copies, units, validation and scaling in Tier 1.
 Run `run_construction_tests()` separately for construction and repair
 parity. This runner needs a C++ compiler if the legacy winding MEX is absent.
 
+Internal-armature drawings use the input-checking submodule. From the
+repository root run `git submodule update --init -- common/matlab-octave/matlab-octave-input-checking`.
+
 After setting up RNFoundry (including the legacy paths for the reference
 calculations), XFEMM and the [loss fitting dependencies](../OFFLINE_PREPARATION.md),
 run the opt-in comparisons from the toolbox directory with MOXUNIT_PATH set.
