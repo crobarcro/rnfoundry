@@ -12,6 +12,9 @@ g=radialslotregions(d.thetac,d.thetasg,d.ty,d.tc(1),d.tsb,d.tsg, ...
     roffset,'i','NWindingLayers',2,'SplitSlot',true, ...
     'CoilBaseFraction',d.tc(2)/d.tc(1), ...
     'ShoeCurveControlFrac',d.ShoeCurveControlFrac);
+assertEqual(r.PhysicalGeometry.PartitionDiagnostics.PartitionMode,'split-slot');
+assertElementsAlmostEqual(r.PhysicalGeometry.CoilLabelLocations,g.CoilLabelLocations,'absolute',2e-15);
+assertTrue(prod(r.PhysicalGeometry.CoilLabelLocations(:,2))<0);
 assertEqual(numel(r.CoilAreas),2); assertEqual(numel(g.LayerPackAreas),2);
 for k=1:2
     relativeError=abs(r.CoilAreas(k)-g.LayerPackAreas(k))/g.LayerPackAreas(k);
@@ -19,4 +22,29 @@ for k=1:2
         k,g.LayerPackAreas(k),r.CoilAreas(k),relativeError);
     assertTrue(relativeError<=1e-3);
 end
+end
+
+function test_single_layer_both_orientations_and_internal_split()
+for orientation={'external','internal'}
+    m=makeFEASlottedMachine(orientation{1});
+    s=m.toStruct(); w=s.Armature.Winding;
+    w.LayerCount=1; w.CoilCount=18; w.BasicCoilCount=3;
+    w.BasicPoleCount=2; w.BasicWindingRepetitions=6; w.BasicSlotCount=6;
+    w.qcn=1; w.qcd=2;
+    w.Layout.Coils=reshape(1:36,6,6);
+    w.Layout.Phases=repmat([1;-1;2;-2;3;-3],6,1);
+    s.Armature.Winding=w;
+    single=rnfoundry.em.rotary.radial.SlottedPMMachine.fromStruct(s);
+    for insulated=[false true]
+        checkAreas(single,insulated);
+    end
+end
+checkAreas(makeFEASlottedMachine('internal',true),false);
+end
+
+function checkAreas(machine,insulated)
+r=runBoundedRadialSlotAreaOracle(machine,insulated);
+a=rnfoundry.em.rotary.radial.coilRegionAreas(machine,insulated);
+assertEqual(numel(r.CoilAreas),numel(a));
+assertTrue(all(abs(r.CoilAreas-a)./a<=1e-3));
 end

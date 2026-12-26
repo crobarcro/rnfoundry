@@ -47,7 +47,7 @@ end
 
 function test_direct_flux_linkage_is_strictly_invariant()
 [machine,raw]=makePreparedMagneticFixture(2,0.05);
-changed=copyMagneticSweepResult(raw,struct('DirectFluxLinkage', ...
+changed=copyMagneticSweepResult(raw,struct('CoilArea',NaN,'DirectFluxLinkage', ...
     -1e9+reshape(1:numel(raw.DirectFluxLinkage),size(raw.DirectFluxLinkage))));
 a=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(machine,raw);
 b=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(machine,changed);
@@ -134,10 +134,11 @@ for k=1:w.LayerCount
         'knots',ceil(numel(fitPos)/2),'Plot','off'); %#ok<AGROW>
 end
 pitch=machine.Armature.thetas*w.CoilPitchSlots/machine.thetap; peakGrid=linspace(0,1,1000);
-fl=fluxlinkagefrmintAslm(fits,pitch,peakGrid,w.TurnsPerCoil,raw.CoilArea, ...
+areas=rnfoundry.em.rotary.radial.coilRegionAreas(machine);
+fl=fluxlinkagefrmintAslm(fits,pitch,peakGrid,w.TurnsPerCoil,areas(1), ...
     'Skew',machine.Field.MagnetSkew,'NSkewPositions',nSkewPositions);
 [~,i]=max(abs(fl)); oracle.peakPosition=peakGrid(i(1)); lookup=linspace(0,2,200);
-fl=fluxlinkagefrmintAslm(fits,pitch,lookup,w.TurnsPerCoil,raw.CoilArea, ...
+fl=fluxlinkagefrmintAslm(fits,pitch,lookup,w.TurnsPerCoil,areas(1), ...
     'Skew',machine.Field.MagnetSkew,'NSkewPositions',nSkewPositions,'Offset',oracle.peakPosition);
 oracle.fluxFit=slmengine(lookup,fl,'EndCon','periodic','knots',50,'Plot','off');
 x=slmeval(linspace(0,2,1000),oracle.fluxFit,0,false); oracle.rms=sqrt(mean(x.^2));
@@ -147,4 +148,20 @@ rawFit=slmengine(raw.Positions,raw.CoggingTorque/machine.ls,'EndCon','periodic',
 cp=linspace(0,2,100); ct=(machine.ls/nSkewPositions)*sum(periodicslmeval(bsxfun(@plus,cp,offsets),rawFit,0,false),1);
 oracle.coggingFit=slmengine(cp,ct,'EndCon','periodic','knots',2*numel(raw.Positions),'Plot','off');
 oracle.coggingPeak=slmpar(oracle.coggingFit,'maxfun');
+end
+
+function test_unequal_insulated_layers_use_their_own_areas()
+[m,raw]=makePreparedMagneticFixture(2,0);
+plain=rnfoundry.em.rotary.radial.coilRegionAreas(m);
+insulated=rnfoundry.em.rotary.radial.coilRegionAreas(m,true);
+assertTrue(abs(diff(insulated))>1e-6);
+sv=raw.SlotVectorPotential;
+sv.Integral=bsxfun(@times,sv.Integral,reshape(insulated./plain,1,1,2));
+p=raw.Provenance; p.DrawCoilInsulation=true;
+other=copyMagneticSweepResult(raw,struct('SlotVectorPotential',sv,'Provenance',p));
+a=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(m,raw);
+b=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(m,other);
+grid=linspace(0,2,301);
+assertElementsAlmostEqual(a.Magnetic.FluxLinkageModel.evaluate(grid), ...
+    b.Magnetic.FluxLinkageModel.evaluate(grid),'absolute',2e-12);
 end
