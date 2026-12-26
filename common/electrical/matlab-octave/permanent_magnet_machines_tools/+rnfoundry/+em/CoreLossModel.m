@@ -32,8 +32,17 @@ classdef CoreLossModel
             obj.Coefficients=coefficients;
         end
         function [power,h,c,e]=evaluate(obj,position,speed)
+            [power,h,c,e]=obj.withThreshold(position,speed,.01);
+        end
+        function [power,h,c,e]=evaluateRotary(obj,position,speed)
+            % losstorques_ROTARY calls corelossfcn_AM (0.001 rad/s).
+            [power,h,c,e]=obj.withThreshold(position,speed,.001);
+        end
+    end
+    methods (Access=private)
+        function [power,h,c,e]=withThreshold(obj,position,speed,threshold)
             [x,v]=rnfoundry.em.lossInputs(position,speed);
-            factor=obj.Scale.*min(1,(v/.01).^2);
+            factor=obj.Scale.*min(1,(v/threshold).^2);
             h=factor.*v.*periodicslmeval(x,obj.Hysteresis,0,false);
             c=factor.*v.^2.*periodicslmeval(x,obj.ClassicalEddyCurrent,0,false);
             e=factor.*v.^1.5.*periodicslmeval(x,obj.Excess,0,false);

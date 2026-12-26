@@ -25,6 +25,11 @@ classdef FluxLinkageModel
             obj.CoilPeak=coilPeak; obj.PhasePeak=phasePeak;
             obj.PeakFluxLinkageFEAPosition=peakPosition;
         end
+        function value = derivative(obj, position)
+            % Coil flux linkage derivative in Wb-turn per pole span.
+            validateattributes(position,{'numeric'},{'real','finite'});
+            value=periodicslmeval(position,obj.Fit,1,false);
+        end
         function value = evaluate(obj, position)
             if ~isnumeric(position) || any(~isfinite(position(:)))
                 error('rnfoundry:em:InvalidModelPosition','position must be finite numeric data.');
