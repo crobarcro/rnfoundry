@@ -1,5 +1,48 @@
 # Radial-slotted offline preparation
 
+## Prepare one machine (2G)
+
+Start with a resolved `rnfoundry.em.rotary.radial.SlottedPMMachine` and
+a working XFEMM session installation. This example selects a tiled angular
+sweep. Omit the second argument for conventional meshing.
+
+```matlab
+options.Magnetic = struct('MeshStrategy','tiled','NPositions',10);
+[prepared,raw] = rnfoundry.em.rotary.radial.prepare(machine,options);
+x = linspace(0,2,201);  % pole spans
+flux = prepared.Magnetic.FluxLinkageModel.evaluate(x);
+torque = prepared.Magnetic.CoggingTorqueModel.evaluate(x);
+coreWatts = prepared.Losses.Core.evaluate(x,100);  % mechanical rad/s
+phaseR = prepared.Circuit.ReferenceDCPhaseResistance;
+```
+
+`raw.Magnetic` retains observations and provenance for the one angular
+sweep. Its magnetic fits, losses, mass and diagnostics share those samples.
+`raw.Inductance` contains the two additional stationary solves. The returned
+values retain no solver sessions. The machine remains unchanged.
+
+| Option | Default | Effect |
+|---|---|---|
+| `Magnetic` | `struct()` | [Angular sweep settings](TILED_MAGNETIC_SWEEP.md), including region sizes shared with the stationary solves |
+| `NSkewPositions` | `10` | Positive integer number of axial sections in the magnetic fits |
+| `IncludeLosses` | `true` | Collect core fields and fit both losses. Set to `false` to omit the fits and their constrained solver dependency |
+| `GapForce` | `[]` | Leave both gap-force sections empty. A scalar options struct opts into the existing full-ring remesh sweep |
+
+For raw core fields without loss fitting, set `IncludeLosses=false` and
+`Magnetic.CollectCoreField=true`. To run just an open-circuit study on
+a winding without a valid phase excitation sector, use
+`runRadialSlottedMagneticSweep` directly.
+
+## Coil areas and linkage (Issue #5)
+
+`CoilGeometry.PackArea` is the smallest usable layer area for winding
+packing. The field solver ordinarily models the whole uninsulated slot.
+`coilRegionAreas(machine,drawInsulation)` gives physical areas in drawing
+label order. Each side's integrated vector potential is normalised by
+its own analytic area before linkage fitting. The raw `CoilArea` (first
+layer) and `SlotVectorPotential.MeasuredLayerAreas` are retained for
+diagnostics. Changing them leaves the fitted linkage unchanged.
+
 ## Inductance and reference resistance (2D)
 
 `runRadialSlottedInductance(machine,regionSettings)` uses two conventional

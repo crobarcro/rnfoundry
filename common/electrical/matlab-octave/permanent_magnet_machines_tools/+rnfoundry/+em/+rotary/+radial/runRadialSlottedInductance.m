@@ -7,23 +7,7 @@ if ~isstruct(mesh) || ~isscalar(mesh) || any(isfield(mesh, ...
     error('rnfoundry:em:InvalidInductanceOptions','Only region settings are supported.');
 end
 [d,o]=rnfoundry.em.rotary.radial.prepareMagneticSweep(machine,mesh);
-pairs=d.pb;
-if mod(pairs,2)==0, pairs=pairs/2; end
-copies=d.Poles/(2*pairs);
-n=d.Qs/copies;
-layout=d.WindingLayout.Phases;
-if d.Phases<2 || copies~=fix(copies) || n~=fix(n) || any(~isfinite(layout(:))) ...
-        || any(layout(:)==0) || ~isequal(layout,repmat(layout(1:n,:),copies,1))
-    error('rnfoundry:em:InvalidInductanceDomain', ...
-        'The signed winding must repeat over the legacy inductance sector.');
-end
-sector=layout(1:n,:);
-count=d.NCoilsPerPhase/copies;
-for phase=1:d.Phases
-    if nnz(sector==phase)~=count || nnz(sector==-phase)~=count
-        error('rnfoundry:em:InvalidInductanceDomain','Incomplete phase in the excitation sector.');
-    end
-end
+[pairs,copies,count]=rnfoundry.em.rotary.radial.inductanceDomain(d);
 areas=rnfoundry.em.rotary.radial.coilRegionAreas(machine);
 current=inductancesimcurrent(areas(1),d.CoilTurns);
 positions=d.yd/(2*d.qsp)+[-.5 -.25];

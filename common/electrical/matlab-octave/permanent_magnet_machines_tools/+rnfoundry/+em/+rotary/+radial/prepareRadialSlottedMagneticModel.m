@@ -6,7 +6,7 @@ function prepared=prepareRadialSlottedMagneticModel(machine,sweepResult,options)
 
 validateInputs(machine,sweepResult);
 if nargin < 3, options=struct(); end
-nSkewPositions=resolveOptions(options);
+nSkewPositions=rnfoundry.em.rotary.radial.resolveSkewPositions(options);
 w=machine.Armature.Winding;
 
 [slotPosition,slotIntegral]=flattenSlotA(sweepResult.SlotVectorPotential);
@@ -74,27 +74,6 @@ coggingFit=slmengine(coggingPosition,coggingTorque,'EndCon','periodic', ...
 coggingModel=rnfoundry.em.CoggingTorqueModel(coggingFit,slmpar(coggingFit,'maxfun'));
 prepared=rnfoundry.em.PreparedMachineModel(machine, ...
     rnfoundry.em.PreparedMagneticModel(fluxModel,coggingModel));
-end
-
-function nSkewPositions=resolveOptions(options)
-if ~isstruct(options) || ~isscalar(options)
-    error('rnfoundry:em:InvalidMagneticPreparationOptions', ...
-        'Magnetic preparation options must be a scalar structure.');
-end
-names=fieldnames(options);
-if any(~strcmp(names,'NSkewPositions'))
-    error('rnfoundry:em:InvalidMagneticPreparationOptions', ...
-        'Only NSkewPositions is supported by magnetic preparation.');
-end
-if isfield(options,'NSkewPositions'), nSkewPositions=options.NSkewPositions;
-else, nSkewPositions=10;
-end
-if ~isnumeric(nSkewPositions) || ~isscalar(nSkewPositions) ...
-        || ~isfinite(nSkewPositions) || nSkewPositions<1 ...
-        || nSkewPositions~=fix(nSkewPositions)
-    error('rnfoundry:em:InvalidMagneticPreparationOptions', ...
-        'NSkewPositions must be a finite positive integer scalar.');
-end
 end
 
 function validateInputs(machine,result)
