@@ -36,3 +36,32 @@ specific to these fixtures. It does not establish accuracy for the small
 d/q difference. Analytic excitation area holds the specified current fixed
 across mesh refinements. Legacy using a measured area may excite at a
 slightly different current.
+
+## Loss preparation (2E)
+
+For a standalone sweep set `CollectCoreField=true`. This adds smoothed
+armature element-centroid fields and element volumes without another solve.
+Rows are elements and columns are positions. The legacy Bx and By names
+denote global y and x respectively. The planar out-of-plane component is
+zero. Storage grows with elements times samples, so the standalone default
+is off. Use `prepared.withLosses(sweep)` after magnetic fitting.
+
+Core and WindingExternalFieldEddyCurrentLossModel each expose
+`evaluate(position,speed)` in W for one machine including stages. Supply
+pole spans and mechanical rad/s as scalars or matching vectors. Core also
+returns hysteresis, classical eddy and excess terms. The total takes the
+absolute value of the sum, with the 0.01 rad/s smoothing threshold of
+lossforces_AM. The historical phase offsets and CoilsPerPhase multiplier
+are preserved. Core volumes are normalised by the actual pole count of the
+drawn domain, generalising the legacy two-pole divisor for larger domains.
+Verify larger domains separately before using them for design decisions.
+
+Supply Armature.IronMaterial.CoreLoss with kh, kc, ke, beta or use the
+legacy M-36 26-gauge as-sheared fit. Check that assumption for your steel.
+The winding model uses half the combined active length for each side and
+the corresponding drawn area. It excludes DC, skin and proximity effects.
+The constrained SLM fit needs lsqlin (MATLAB Optimization Toolbox or Octave
+optim) or RNFoundry mlsei and its MEX. The native loss comparison runs
+finfun_RADIAL_SLOTTED and lossforces_AM on the same field samples with
+matched analytic area. The separate raw comparisons use independent
+conventional sessions for both armature orientations.

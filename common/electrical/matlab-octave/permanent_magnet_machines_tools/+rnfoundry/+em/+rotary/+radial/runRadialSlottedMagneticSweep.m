@@ -33,6 +33,7 @@ end
 positioner = rnfoundry.em.rotary.radial.SlidingMeshPositioner( ...
     machine.Armature.Position,problem.AGEBoundNames);
 
+core=[];
 n = numel(positions); torque = zeros(n,1); toothB = zeros(n,1);
 directFlux = []; airGapMagnitude = zeros(n,100);
 slotAPosition = []; slotAIntegral = []; slotBPosition = []; slotBIntegral = [];
@@ -79,6 +80,20 @@ for posind = 1:n
         coilArea=measuredAreas(1);
     end
 
+    if options.CollectCoreField
+        if posind==1
+            group=problem.Groups.ArmatureBackIron;
+            xy=session.getgroupcentroids(group);
+            volume=session.getgroupareas(group)*machine.ls;
+            core=struct('Position',positions(:),'Centroids',xy,'dV',volume(:), ...
+                'AngularStep',angles(2)-angles(1),'ModelledPoles',problem.NDrawnPoles, ...
+                'Bx',zeros(size(xy,1),n),'By',zeros(size(xy,1),n), ...
+                'ComponentOrder','legacy Bx = global y, By = global x');
+        end
+        points=session.getpointvalues(xy(:,1),xy(:,2));
+        core.Bx(:,posind)=points(3,:).';
+        core.By(:,posind)=points(2,:).';
+    end
     toothB(posind) = max(vectorMagnitude(session.getb(toothX,toothY)));
     % XFEMM reports radial and tangential B on the unmeshed AGE in degrees.
     % Some XFEMM builds print every query angle from inside the MEX file.
@@ -110,7 +125,7 @@ end
 
 domain = 'PeriodicSector';
 if problem.NDrawnPoles == design.Poles, domain = 'FullMachine'; end
-s = struct('Positions',positions(:),'CoggingTorque',torque, ...
+s = struct('CoreField',core,'Positions',positions(:),'CoggingTorque',torque, ...
     'DirectFluxLinkage',directFlux,'ToothFluxDensity',toothB, ...
     'SlotVectorPotential',struct('Position',slotAPosition,'Integral',slotAIntegral, ...
         'MeasuredLayerAreas',measuredAreas), ...

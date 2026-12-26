@@ -3,7 +3,7 @@ function raw=runRadialSlottedInductance(machine,mesh)
 % MESH accepts the magnetic sweep region size settings and AirGapMaterial.
 if nargin<2, mesh=struct(); end
 if ~isstruct(mesh) || ~isscalar(mesh) || any(isfield(mesh, ...
-        {'PhaseCurrents','MeshStrategy','MotionStrategy','DomainReduction','NPositions'}))
+        {'PhaseCurrents','MeshStrategy','MotionStrategy','DomainReduction','NPositions','CollectCoreField'}))
     error('rnfoundry:em:InvalidInductanceOptions','Only region settings are supported.');
 end
 [d,o]=rnfoundry.em.rotary.radial.prepareMagneticSweep(machine,mesh);
@@ -33,7 +33,7 @@ obs=zeros(2,3);
 for k=1:2
     obs(k,:)=measure(d,o,pairs,current,positions(k));
 end
-settings=rmfield(o,{'PhaseCurrents','MeshStrategy','MotionStrategy','DomainReduction','NPositions'});
+settings=rmfield(o,{'PhaseCurrents','MeshStrategy','MotionStrategy','DomainReduction','NPositions','CollectCoreField'});
 p=struct('Solver','xfemm.femmsession','MeshStrategy','conventional', ...
     'MotionStrategy','Remesh','NPolePairs',pairs,'SectorCopies',copies, ...
     'CoilsPerModelledPhase',count,'ExcitationArea',areas(1), ...
