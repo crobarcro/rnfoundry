@@ -120,8 +120,15 @@ classdef RadialSlottedSimulation
             % RUN Integrate, then evaluate observables only at accepted outputs.
             o=obj.Scenario;
             solver=o.Solver;
-            [time,state]=solver(@(t,y)obj.evaluate(t,y),o.Time,obj.InitialState,o.ODEOptions);
-            if isempty(time) || ~isvector(time) || any(diff(time)<=0) || ...
+            rhs=@(t,y)obj.evaluate(t,y);
+            if isempty(odeget(o.ODEOptions,'Events',[]))
+                [time,state]=solver(rhs,o.Time,obj.InitialState,o.ODEOptions);
+                te=[]; ye=[]; ie=[];
+            else
+                [time,state,te,ye,ie]=solver(rhs,o.Time,obj.InitialState,o.ODEOptions);
+            end
+            if ~isnumeric(time) || ~isreal(time) || isempty(time) || ~isvector(time) || ...
+                    any(~isfinite(time)) || any(diff(time)<=0) || ~isnumeric(state) || ...
                     ~isequal(size(state),[numel(time) numel(obj.InitialState)])
                 error('rnfoundry:em:InvalidSolverOutput','Expected increasing output times and a state row per time.');
             end
@@ -129,6 +136,7 @@ classdef RadialSlottedSimulation
                 [~,samples(k)]=obj.evaluate(time(k),state(k,:)); %#ok<AGROW>
             end
             result=collectSamples(samples);
+            result.Events=struct('Time',te(:),'State',ye,'Index',ie(:));
             result.FinalState=state(end,:).';
             result.ReachedEnd=time(end)>=o.Time(end);
         end

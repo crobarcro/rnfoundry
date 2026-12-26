@@ -96,11 +96,15 @@ derivative action, anti-windup, switching ripple or DC bus dynamics.
 
 ## Results and lifecycle
 
-`Solver` defaults to `@ode45`. Use `ODEOptions=odeset(...)` for tolerances,
+`Solver` defaults to `@ode45` for the portable reference runs. For stiff
+circuits, select `@ode15s`, the legacy generic solver default.
+Use `ODEOptions=odeset(...)` for tolerances,
 step size, events or output functions. Defaults are relative tolerance
 1e-6 and absolute tolerance 1e-9. Provide more than two times for sampled
 output. A two-element interval uses the solver's own grid. Check
-`ReachedEnd` after an early stop. For rapidly varying EMF or controls,
+`ReachedEnd` after an early stop. With an Events function the solver must
+also return event times, states and indices. These appear in `Events.Time`,
+`Events.State` and `Events.Index`. For rapidly varying EMF or controls,
 check step convergence separately from the requested output spacing.
 The state order for `evaluate` and `FinalState` is phase currents, then
 angle and speed for coupled motion, then the two integrals for a rectifier.

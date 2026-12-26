@@ -61,6 +61,7 @@ if o.Coupled
     if ~isa(o.AppliedTorque,'function_handle') && ~(realVector(o.AppliedTorque) && isscalar(o.AppliedTorque))
         error(id,'AppliedTorque must be a scalar or a function of time, angle and speed.');
     end
+    if isnumeric(o.AppliedTorque), o.AppliedTorque=double(o.AppliedTorque); end
     if isempty(prepared.MassProperties)
         error('rnfoundry:em:MissingInertia','Coupled motion requires prepared mass properties.');
     end

@@ -168,3 +168,20 @@ s.LoadInductance=0;
 assertExceptionThrown(@()rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s), ...
     'rnfoundry:em:InvalidSimulationScenario');
 end
+
+function test_solver_lifecycle_and_terminal_event()
+p=fixture();
+s=struct('Time',[0 .02],'Speed',0,'IncludeLosses',false,'LoadResistance',.4, ...
+    'InitialCurrent',[1 -1 0],'Solver',@ode23,'ODEOptions', ...
+    odeset('MaxStep',.00025,'Events',@stopEarly));
+r=rnfoundry.em.rotary.radial.simulate(p,s);
+assertFalse(r.ReachedEnd);
+assertEqual(r.Events.Index,1);
+assertElementsAlmostEqual(r.Events.Time,.0031,'absolute',1e-10);
+assertElementsAlmostEqual(r.Time(end),r.Events.Time,'absolute',1e-10);
+assertElementsAlmostEqual(r.FinalState,r.Events.State.','absolute',1e-9);
+end
+
+function [value,terminal,direction]=stopEarly(t,y) %#ok<INUSD>
+value=t-.0031; terminal=1; direction=1;
+end
