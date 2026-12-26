@@ -122,3 +122,49 @@ info=struct('CoilsPerModelledPhase',2,'SectorCopies',6,'TurnsPerCoil',20);
 a=rnfoundry.em.fea.RadialSlottedInductanceResult(2,[0 .004 -.001],[.25 .006 .002],info);
 p=p.withInductance(a);
 end
+
+function test_active_rectifier_against_phase_equations()
+p=fixture();
+converter=rnfoundry.em.rotary.ActiveRectifier(48,.02,[2 3],[5 6],@(t,x,v)[1;-2]);
+s=struct('Time',[0 .01],'Speed',3,'InitialAngle',.2,'InitialCurrent',[2;-3;1], ...
+    'InitialIntegral',[.12 -.05],'Rectifier',converter,'IncludeLosses',false);
+problem=rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s);
+[dy,r]=problem.evaluate(0,problem.InitialState);
+theta=.2*pi/p.Machine.PoleSpan+pi;
+dq=abc2dq0(s.InitialCurrent,theta,true);
+err=[1;-2]-dq(1:2);
+voltage=[2;3].*err+[5;6].*s.InitialIntegral(:)+ ...
+    3*pi/p.Machine.PoleSpan*[-.0045*dq(2);p.Magnetic.FluxLinkageModel.PhasePeak];
+bridge=-dq02abc(voltage,theta,true);
+R=(p.Circuit.ReferenceDCPhaseResistance+.02)*eye(3);
+di=activerectifiercurrentderiv(s.InitialCurrent,r.EMF,R,problem.Scenario.MachineL,bridge/48,48,0);
+assertElementsAlmostEqual(dy,[di;err],'absolute',1e-10);
+assertElementsAlmostEqual(r.Rectifier.Duty,bridge.'/48,'absolute',1e-12);
+assertElementsAlmostEqual(r.Power.DC,p.Machine.NStages*bridge.'*s.InitialCurrent,'absolute',1e-10);
+% Trial evaluations must not advance either integrator.
+problem.evaluate(.002,problem.InitialState+.002*dy);
+assertEqual(problem.evaluate(0,problem.InitialState),dy);
+end
+
+function test_active_rectifier_limits_and_closed_loop()
+p=fixture();
+s=struct('Time',linspace(0,.01,11),'Speed',0,'IncludeLosses',false);
+s.Rectifier=rnfoundry.em.rotary.ActiveRectifier(24,.01,[3 3],[20 20],[0 1]);
+r=rnfoundry.em.rotary.radial.simulate(p,s);
+assertTrue(r.Rectifier.CurrentDQ(end,2)>.5 && r.Rectifier.CurrentDQ(end,2)<1.1);
+assertTrue(max(abs(r.Rectifier.CurrentDQ(:,1)))<1e-8);
+assertElementsAlmostEqual(r.FinalState(end-1:end),r.Rectifier.Integral(end,:).','absolute',1e-12);
+s=rmfield(s,'Speed'); s.AppliedTorque=1; s.InitialSpeed=1e5;
+s.Rectifier=rnfoundry.em.rotary.ActiveRectifier(.01,.01,[5 5],[0 0],[1 2],.001);
+sim=rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s);
+[dy,start]=sim.evaluate(0,sim.InitialState);
+assertEqual(start.Rectifier.Duty,zeros(1,3));
+assertEqual(dy(end-1:end),zeros(2,1));
+[dy,at]=sim.evaluate(.002,sim.InitialState);
+assertEqual(at.Acceleration,dy(5));
+assertElementsAlmostEqual(max(abs(at.Rectifier.Duty)),1,'absolute',1e-12);
+assertElementsAlmostEqual(at.Rectifier.VoltageDQ(1),.005,'absolute',1e-12);
+s.LoadInductance=0;
+assertExceptionThrown(@()rnfoundry.em.rotary.radial.RadialSlottedSimulation(p,s), ...
+    'rnfoundry:em:InvalidSimulationScenario');
+end

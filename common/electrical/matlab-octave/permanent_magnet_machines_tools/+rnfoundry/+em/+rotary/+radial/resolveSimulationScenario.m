@@ -13,7 +13,8 @@ m=prepared.Machine; w=m.Armature.Winding; n=w.PhaseCount;
 o=struct('Time',[],'InitialAngle',0,'InitialCurrent',zeros(n,1), ...
     'Speed',[],'AppliedTorque',[],'InitialSpeed',0,'AdditionalInertia',0,'Damping',0, ...
     'LoadResistance',[],'RlVRp',[],'LoadInductance',[],'LgVLc',[], ...
-    'TerminalVoltage',[],'IncludeLosses',true,'FieldDirection',1,'NoOfMachines',1, ...
+    'TerminalVoltage',[],'Rectifier',[],'InitialIntegral',[], ...
+    'IncludeLosses',true,'FieldDirection',1,'NoOfMachines',1, ...
     'Temperature',20,'TemperatureBase',20,'AlphaResistivity',3.93e-3, ...
     'SkinEffect',false,'Solver',@ode45,'ODEOptions',struct());
 names=fieldnames(scenario);
@@ -97,7 +98,22 @@ end
 c=prepared.Circuit; axis=c.DAxisInductance;
 if ~isempty(o.RlVRp), o.LoadResistance=o.RlVRp*c.ReferenceDCPhaseResistance; end
 if ~isempty(o.LgVLc), o.LoadInductance=o.LgVLc*axis.PhaseSelf; end
-o.OpenCircuit=isempty(o.LoadResistance) && isempty(o.LoadInductance) && isempty(o.TerminalVoltage);
+if ~isempty(o.Rectifier)
+    if ~isa(o.Rectifier,'rnfoundry.em.rotary.ActiveRectifier') || ~isscalar(o.Rectifier) || ...
+            n~=3 || o.FieldDirection~=1 || ~isempty(o.LoadResistance) || ...
+            ~isempty(o.LoadInductance) || ~isempty(o.TerminalVoltage)
+        error(id,'Use an ActiveRectifier alone on three phases with FieldDirection=1.');
+    end
+    if isempty(o.InitialIntegral), o.InitialIntegral=zeros(2,1); end
+    if ~realVector(o.InitialIntegral) || numel(o.InitialIntegral)~=2
+        error(id,'Supply the two initial d/q error integrals in ampere seconds.');
+    end
+    o.InitialIntegral=double(o.InitialIntegral(:));
+elseif ~isempty(o.InitialIntegral)
+    error(id,'InitialIntegral requires a rectifier.');
+end
+o.OpenCircuit=isempty(o.LoadResistance) && isempty(o.LoadInductance) && ...
+    isempty(o.TerminalVoltage) && isempty(o.Rectifier);
 if o.OpenCircuit && any(o.InitialCurrent~=0)
     error(id,'Open-circuit currents must be zero. Supply a load to integrate currents.');
 end
@@ -118,6 +134,9 @@ if isempty(o.LoadInductance), o.LoadInductance=0; end
 % mutual sign. The q-axis measurement remains available for other models.
 o.MachineL=(axis.PhaseSelf-axis.PhaseMutual)*eye(n)+axis.PhaseMutual*ones(n);
 o.TotalL=o.MachineL+o.LoadInductance*eye(n);
+if ~isfinite(o.LoadResistance) || any(~isfinite(o.TotalL(:)))
+    error(id,'Load values exceed the circuit range.');
+end
 [~,flag]=chol(o.TotalL);
 if ~o.OpenCircuit && flag~=0
     error('rnfoundry:em:InvalidDynamicInductance','The loaded phase inductance matrix must be positive definite.');

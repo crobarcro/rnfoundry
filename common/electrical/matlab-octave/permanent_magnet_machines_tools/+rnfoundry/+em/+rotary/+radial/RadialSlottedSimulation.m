@@ -1,7 +1,8 @@
 classdef RadialSlottedSimulation
     %RADIALSLOTTEDSIMULATION Electrical and shaft dynamics of a prepared PM machine.
     % State is phase currents (A), then, for applied-torque runs only,
-    % mechanical angle (rad) and angular velocity (rad/s).
+    % mechanical angle (rad) and angular velocity (rad/s). For an active
+    % rectifier the last two states are the d and q current error integrals.
     properties (SetAccess=private)
         Prepared
         Scenario
@@ -17,6 +18,7 @@ classdef RadialSlottedSimulation
             if o.Coupled
                 obj.InitialState=[obj.InitialState;o.InitialAngle;o.InitialSpeed];
             end
+            obj.InitialState=[obj.InitialState;o.InitialIntegral];
             positions=coilpos(numel(o.InitialCurrent));
             obj.PhasePositions=positions(:);
         end
@@ -47,9 +49,13 @@ classdef RadialSlottedSimulation
             gradient=p.Magnetic.FluxLinkageModel.derivative(pos)/m.PoleSpan;
             emf=gradient(:)*(o.FieldDirection*omega*w.CoilsPerBranch);
             resistance=phaseResistance(o,w.Conductor.StrandDiameter/2,omega,m.PoleSpan);
+            controllerRate=[];
             if o.OpenCircuit
                 di=zeros(n,1);
                 voltage=emf;
+            elseif ~isempty(o.Rectifier)
+                [voltage,controllerRate,control]=o.Rectifier.evaluate(t,theta,omega,current,y(end-1:end),p);
+                di=o.TotalL\(emf-resistance*current-voltage);
             else
                 voltage=o.TerminalVoltage;
                 if isa(voltage,'function_handle')
@@ -63,7 +69,10 @@ classdef RadialSlottedSimulation
                 end
             end
             dy=di;
-            if ~o.Coupled && nargout<2, return; end
+            if ~o.Coupled && nargout<2
+                dy=[dy;controllerRate];
+                return
+            end
             coil=current/w.ParallelBranches;
             electromagnetic=-o.FieldDirection*(coil.'*gradient(:))*w.CoilsPerPhase*o.Copies;
             core=0; winding=0;
@@ -85,6 +94,7 @@ classdef RadialSlottedSimulation
                 torque.Net=torque.Total+torque.Applied+torque.Damping;
                 dy=[di;omega;torque.Net/o.Inertia];
             end
+            dy=[dy;controllerRate];
             if nargout<2, return; end
             % torquefcn_RADIAL_SLOTTED reports the raw cogging waveform
             % separately. It contributes neither to Total nor acceleration.
@@ -98,7 +108,12 @@ classdef RadialSlottedSimulation
                 'PhaseCurrent',current.','CoilCurrent',coil.','CurrentDerivative',di.', ...
                 'PhaseResistance',resistance,'FluxGradient',gradient(:).', ...
                 'EMF',emf.','TerminalVoltage',voltage.','Torque',torque,'Power',power);
-            if o.Coupled, sample.Acceleration=dy(end); end
+            if o.Coupled, sample.Acceleration=dy(n+2); end
+            if ~isempty(o.Rectifier)
+                sample.Rectifier=control;
+                sample.Power.Conduction=o.Copies*o.Rectifier.Rds*(current.'*current);
+                sample.Power.DC=power.Terminal-sample.Power.Conduction;
+            end
         end
 
         function result=run(obj)
