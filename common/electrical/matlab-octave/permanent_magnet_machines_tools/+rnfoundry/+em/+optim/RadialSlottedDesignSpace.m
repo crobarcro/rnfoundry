@@ -89,6 +89,7 @@ classdef RadialSlottedDesignSpace
             machine=rnfoundry.em.rotary.radial.SlottedPMMachine.fromLegacyStruct(d);
         end
         function [machine,candidate,info] = decodeRepairBuild(obj,chrom,buildData)
+            if nargin<3, buildData=struct(); end
             candidate=obj.decode(chrom); [candidate,info]=obj.repair(candidate); machine=obj.build(candidate,buildData);
         end
     end

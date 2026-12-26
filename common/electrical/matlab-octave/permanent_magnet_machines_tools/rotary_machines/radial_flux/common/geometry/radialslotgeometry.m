@@ -24,10 +24,13 @@ geom.LegacyLocalNodes=geom.LocalNodes; geom.LegacyLocalCoilLabelLocations=geom.L
 if opts.DrawCoilInsulation && opts.NWindingLayers>1 && ~opts.SplitSlot && strcmp(opts.LayerPartitionMode,'equal-physical-area')
     plain=varargin;
     for kk=9:2:numel(plain), if strcmp(plain{kk},'DrawCoilInsulation'), plain{kk+1}=false; end; end
-    unins=radialslotgeometry(plain{:}); ids=size(geom.AuthoritativeBoundaryLinks,1)+1;
-    ur=unins.PartitionDiagnostics.PartitionPositions; io=1;
+    unins=radialslotgeometry(plain{:}); ur=unins.PartitionDiagnostics.PartitionPositions;
+    [geom,ids]=attachDivider(geom,legacyArgs,opts,ur);
     geom.PartitionEdgeIds=ids; geom.CoilRadialBounds=unins.CoilRadialBounds;
-    for kk=1:numel(ids), [geom,ok]=candidateAtRadius(geom,ids(io(kk)),ur(kk)); if ~ok, error('rnfoundry:geometry:NoSafePartition','Insulation boundary cannot accept frozen divider.'); end; end
+    [geom,ok]=candidateAtRadius(geom,ids,ur);
+    if ~ok
+        error('rnfoundry:geometry:NoSafePartition','Insulation boundary cannot accept frozen divider.');
+    end
     inner=radialslotcumulativearea(geom,ids,'inner'); outer=radialslotcumulativearea(geom,ids,'outer'); achieved=[inner;outer]; diag=unins.PartitionDiagnostics; diag.AchievedRegionAreas=achieved; diag.RelativeAreaImbalance=(max(achieved)-min(achieved))/mean(achieved); diag.PartitionPositions=ur; geom.PartitionDiagnostics=diag; return;
 end
 if opts.SplitSlot
@@ -37,7 +40,18 @@ elseif opts.NWindingLayers==1
 elseif strcmp(opts.LayerPartitionMode,'legacy-local')
     mode='legacy-local';
 elseif strcmp(opts.LayerPartitionMode,'equal-physical-area') && opts.NWindingLayers==2
-    [geom,diag]=equalRadialPartitions(geom,opts);
+    [geom,ids]=attachDivider(geom,legacyArgs,opts,[]);
+    [geom,diag]=equalRadialPartitions(geom,opts,ids);
+    if isempty(diag)
+        % The Cartesian divider is on a different chord from the physical
+        % half-area point. Find the chord that actually brackets the root.
+        [geom,ids]=splitBoundary(geom,legacyArgs,opts,[]);
+        [geom,diag]=equalRadialPartitions(geom,opts,ids);
+        if isempty(diag)
+            error('rnfoundry:geometry:NonMonotonicPartition', ...
+                'Physical cumulative area does not bracket its target.');
+        end
+    end
     geom.PartitionDiagnostics=diag;
     return;
 elseif strcmp(opts.LayerPartitionMode,'equal-physical-area')
@@ -49,10 +63,10 @@ end
 geom.PartitionDiagnostics=makeDiagnostics(mode,[],[],0,false,'',{});
 end
 
-function [geom,diag]=equalRadialPartitions(geom,opts)
+function [geom,diag]=equalRadialPartitions(geom,opts,ids)
 % The topology is supplied by the Cartesian construction, but its divider
 % radii are replaced using bounded bisection on exact line/arc face areas.
-ids=size(geom.AuthoritativeBoundaryLinks,1)+1; geom.PartitionEdgeIds=ids;
+geom.PartitionEdgeIds=ids;
 if ids>numel(geom.Edges)
     error('rnfoundry:geometry:InvalidPartitionTopology','Expected one divider between adjacent radial layers.');
 end
@@ -85,7 +99,7 @@ for q=1:numel(ids)
     [glo,oklo]=candidateAtRadius(geom,edgeId,lo); [ghi,okhi]=candidateAtRadius(geom,edgeId,hi);
     if ~(oklo&&okhi), error('rnfoundry:geometry:NoSafePartition','No valid divider bracket exists.'); end
     flo=cumulativeArea(glo,ord,q)-target; fhi=cumulativeArea(ghi,ord,q)-target;
-    if flo*fhi>0, error('rnfoundry:geometry:NonMonotonicPartition','Physical cumulative area does not bracket its target.'); end
+    if flo*fhi>0, diag=[]; return; end
     for it=1:opts.PartitionMaxIterations
         mid=(lo+hi)/2; [gm,ok]=candidateAtRadius(geom,edgeId,mid);
         if ~ok, error('rnfoundry:geometry:NoSafePartition','A divider could not intersect both authoritative sides.'); end
@@ -249,3 +263,94 @@ function a=signedAngle(p,q), a=atan2(p(1)*q(2)-p(2)*q(1),p(1)*q(1)+p(2)*q(2)); e
 function d=minsep(n), d=Inf; for i=1:size(n,1)-1, d=min(d,min(sqrt(sum((n(i+1:end,:)-n(i,:)).^2,2)))); end; end
 function v=minOrInf(x), if isempty(x), v=Inf; else, v=min(x); end; end
 function v=minimumDiff(x), if numel(x)<2, v=Inf; else, v=min(diff(sort(x))); end; end
+
+function [g,eid]=attachDivider(g,args,opts,frozenRadius)
+% Cartesian layers can terminate directly on existing base or shoe nodes.
+% Build the physical divider by splitting a mirrored pair of ONE-layer
+% chords. This preserves the original perimeter, even across a transition.
+attachments=g.BoundaryChordAttachments;
+if size(attachments,1)==2
+    endpoints=vertcat(g.Edges.NodeIds);
+    eid=find(all(ismember(endpoints,attachments(:,1)),2));
+    if isscalar(eid) && strcmp(g.Edges(eid).Type,'arc')
+        pair=attachments(1,2:3);
+        rr=sort(sqrt(sum(g.AuthoritativeBoundaryNodes(pair,:).^2,2)));
+        if isempty(frozenRadius) || (rr(1)<frozenRadius && frozenRadius<rr(2))
+            return
+        end
+    end
+end
+[g,eid]=splitBoundary(g,args,opts,frozenRadius);
+end
+
+function [g,eid]=splitBoundary(g,args,opts,frozenRadius)
+for k=9:2:numel(args)
+    if strcmp(args{k},'NWindingLayers'), args{k+1}=1; end
+end
+base=radialslotgeometrylegacy(args{:});
+base.LegacyLocalNodes=g.LegacyLocalNodes;
+base.LegacyLocalCoilLabelLocations=g.LegacyLocalCoilLabelLocations;
+base.LegacySlotInfo=g.LegacySlotInfo;
+base.CoilLabelLocations=g.CoilLabelLocations;
+base.LocalCoilLabelLocations=g.LocalCoilLabelLocations;
+base.RadialCoilLabelLocations=g.RadialCoilLabelLocations;
+base.SlotInfo.windingarea=g.SlotInfo.windingarea;
+lr=sort(sqrt(sum(g.CoilLabelLocations.^2,2)));
+base.CoilRadialBounds=[lr(1)-diff(lr)/2,lr(2)+diff(lr)/2];
+n=base.Nodes;
+radius=sqrt(sum(n.^2,2));
+p=vertcat(base.Edges.NodeIds);
+segments=strcmp({base.Edges.Type},'segment')';
+if any([base.Edges.IsInsulation])
+    segments=segments & [base.Edges.IsInsulation]';
+else
+    segments=segments & [base.Edges.IsTooth]';
+end
+% Start near the legacy radial split, then search adjacent chords.
+upper=find(segments & n(p(:,1),2)>0 & n(p(:,2),2)>0);
+lower=find(segments & n(p(:,1),2)<0 & n(p(:,2),2)<0);
+[~,order]=sort(abs(mean(reshape(radius(p(upper,:)),[],2),2)-mean(lr)));
+margin=opts.MinimumPhysicalFeature;
+if isempty(margin), margin=max(2e-6,1e-6*max(radius)); end
+for i=upper(order)'
+    rr=sort(radius(p(i,:)));
+    lo=rr(1)+margin; hi=rr(2)-margin;
+    if lo>=hi || hi<lr(1) || lo>lr(2), continue; end
+    if ~isempty(frozenRadius) && (frozenRadius<lo || frozenRadius>hi), continue; end
+    mirrored=sortrows(n(p(i,:),:).*[1 -1]);
+    for j=lower'
+        if max(max(abs(sortrows(n(p(j,:),:))-mirrored)))>1e-12, continue; end
+        trial=base;
+        for edge=[i,j]
+            old=p(edge,:); id=size(trial.Nodes,1)+1;
+            trial.Nodes(id,:)=mean(n(old,:),1);
+            trial.LocalNodes(id,:)=mean(base.LocalNodes(old,:),1);
+            trial.MappedRadialNodes(id,:)=mean(base.MappedRadialNodes(old,:),1);
+            trial.BoundaryChordAttachments(end+1,:)=[id old .5];
+            trial.Edges(edge).NodeIds=[old(1) id];
+            trial.Edges(end+1)=base.Edges(edge);
+            trial.Edges(end).NodeIds=[id old(2)];
+        end
+        eid=numel(trial.Edges)+1;
+        trial.Edges(eid)=base.Edges(i);
+        trial.Edges(eid).NodeIds=[id-1 id];
+        trial.Edges(eid).Type='arc';
+        trial.Edges(eid).IsTooth=false;
+        trial.Edges(eid).IsInsulation=false;
+        trial.Links=vertcat(trial.Edges.NodeIds)-1;
+        trial.SlotInfo.vertlinkinds(end+1)=eid;
+        trial.SlotInfo.toothlinkinds=find([trial.Edges.IsTooth]);
+        trial.SlotInfo.inslinkinds=find([trial.Edges.IsInsulation]);
+        trial.PartitionEdgeIds=eid;
+        [gl,ok]=candidateAtRadius(trial,eid,lo);
+        if ~ok, continue; end
+        if ~isempty(frozenRadius), g=gl; return; end
+        [gh,ok]=candidateAtRadius(trial,eid,hi);
+        if ok && radialslotcumulativearea(gl,eid,'inner')<=radialslotcumulativearea(gl,eid,'outer') ...
+              && radialslotcumulativearea(gh,eid,'inner')>=radialslotcumulativearea(gh,eid,'outer')
+            g=gl; return
+        end
+    end
+end
+error('rnfoundry:geometry:NoSafePartition','No paired slot chords bracket the physical divider.');
+end

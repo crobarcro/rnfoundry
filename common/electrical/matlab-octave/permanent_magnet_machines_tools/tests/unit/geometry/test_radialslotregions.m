@@ -244,3 +244,33 @@ function test_equal_area_higher_layers_fail_explicitly()
 assertExceptionThrown(@() radialslotgeometry([.075 .095],.016,.024,.052,.009,.004,.48,'o', ...
     'NWindingLayers',3),'rnfoundry:geometry:UnsupportedLayerCount');
 end
+
+function test_divider_crosses_curved_base_without_changing_perimeter()
+% At .51 the Cartesian and equal-area dividers can lie on adjacent chords.
+% At .60 the Cartesian divider ends at existing boundary nodes.
+for f=[.51 .6]
+    checkCurvedBase(f);
+end
+end
+
+function checkCurvedBase(f)
+for side='io'
+    args={[.7 .9]*pi/18,.28*pi/18,.01,.02,.002,.0006,.245,side, ...
+          'CoilBaseFraction',f,'CoilInsulationThickness',.0002};
+    for insulated=[false true]
+        one=radialslotregions(args{:},'DrawCoilInsulation',insulated);
+        two=radialslotregions(args{:},'DrawCoilInsulation',insulated,'NWindingLayers',2);
+        assertBoundaryEqual(one,two);
+        assertScaleEqual(one.TotalPackArea,two.TotalPackArea);
+        assertEqual(numel(two.PartitionEdgeIds),1);
+        divider=two.Edges(two.PartitionEdgeIds);
+        assertEqual(divider.Type,'arc');
+        if ~insulated
+            assertScaleEqual(two.LayerPackAreas(1),two.LayerPackAreas(2));
+            radius=divider.Radius;
+        else
+            assertScaleEqual(radius,divider.Radius);
+        end
+    end
+end
+end

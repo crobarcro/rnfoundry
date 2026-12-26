@@ -42,9 +42,11 @@ classdef RadialSlottedCoilGeometry < rnfoundry.em.winding.CoilGeometry
     methods (Static)
         function obj=fromStruct(s)
             if ~isstruct(s) || ~isfield(s,'Schema') || ~strcmp(s.Schema,'rnfoundry.em.winding.CoilGeometry') ...
-                    || ~isfield(s,'Type') || ~strcmp(s.Type,'RadialSlottedCoilGeometry') ...
                     || ~isfield(s,'SchemaVersion') || ~any(s.SchemaVersion==[1 2])
                 error('rnfoundry:em:UnsupportedSchema','Only radial coil geometry schema versions 1 and 2 are supported.');
+            end
+            if ~isfield(s,'Type') || ~strcmp(s.Type,'RadialSlottedCoilGeometry')
+                error('rnfoundry:em:UnsupportedType','Expected RadialSlottedCoilGeometry.');
             end
             if s.SchemaVersion==2 && (~isfield(s,'LayerPackAreas') || ~isfield(s,'TotalPackArea') || ~isfield(s,'PackArea'))
                 error('rnfoundry:em:InvalidPersistence','Version 2 radial coil geometry requires all area fields.');

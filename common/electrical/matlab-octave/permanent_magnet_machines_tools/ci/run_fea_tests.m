@@ -5,6 +5,11 @@ function success = run_fea_tests(moxunitRoot,reportFile,testTarget)
 %   area-oracle files so each executes in a separate MATLAB process.
 if nargin < 1, moxunitRoot=''; end
 paths=setup_test_paths(moxunitRoot);
+% Internal-armature drawings check the direction of the outer region
+% radii. The tapered slot construction fixtures use exact fractions.
+common=fullfile(paths.RepositoryRoot,'common','matlab-octave');
+addpath(fullfile(common,'matlab-octave-input-checking'));
+addpath(fullfile(common,'math','tb-fractions'));
 optedIn=strcmp(getenv('RNFOUNDRY_RUN_FEA_TESTS'),'1');
 % WHICH is portable for package classes; Octave may report zero from EXIST
 % even when +xfemm/femmsession.m is resolvable.

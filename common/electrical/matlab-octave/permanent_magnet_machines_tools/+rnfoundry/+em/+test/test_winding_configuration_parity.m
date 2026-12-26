@@ -21,4 +21,8 @@ space=rnfoundry.em.optim.RadialSlottedDesignSpace(options);
 machine=space.build(candidate,struct('PackArea',2e-4));
 assert(machine.Armature.Winding.ypd~=1);
 assert(machine.Armature.Winding.CoilPitchSlots==1);
+options.qc=.5;
+numericSpace=rnfoundry.em.optim.RadialSlottedDesignSpace(options);
+numericMachine=numericSpace.decodeRepairBuild(c);
+assert(isequaln(numericMachine.toStruct(),machine.toStruct()));
 end

@@ -37,3 +37,39 @@ check the `sliding` alias for `conventional` meshing, the shared
 [Gap-force tests](unit/gap_force/test_gap_force_models.m) check the
 full-machine remeshing constraints. The [sweep guide](../TILED_MAGNETIC_SWEEP.md)
 covers opt-in domain tests, conventional and tiled comparisons and timing.
+
+## Radial-slotted offline preparation
+
+The [preparation tests](unit/preparation) exercise the raw-to-prepared
+transformations, value copies, units, validation and scaling in Tier 1.
+Run `run_construction_tests()` separately for construction and repair
+parity. This runner needs a C++ compiler if the legacy winding MEX is absent.
+
+Internal-armature drawings use the input-checking submodule. From the
+repository root run `git submodule update --init -- common/matlab-octave/matlab-octave-input-checking`.
+
+After setting up RNFoundry (including the legacy paths for the reference
+calculations), XFEMM and the [loss fitting dependencies](../OFFLINE_PREPARATION.md),
+run the opt-in comparisons from the toolbox directory with MOXUNIT_PATH set.
+In Octave load the optim package for lsqlin.
+
+```matlab
+addpath('ci');
+setenv('RNFOUNDRY_RUN_FEA_TESTS','1');
+for name = {'inductance_parity','loss_parity','offline_preparation'}
+    file = fullfile(pwd,'tests','fea','radial_slotted',['test_' name{1} '.m']);
+    ok = run_fea_tests([],fullfile(tempdir,[name{1} '.xml']),file);
+    assert(isequal(ok,true));
+end
+```
+
+The MATLAB native job runs both the area checks and `inductance_parity`.
+This includes a short conventional sweep with core observations and loss
+fits disabled. The separate loss and full preparation tests require the
+constrained solver and remain opt-in.
+
+The inductance fixture uses an independent file-solver baseline. The
+integrated comparisons pass identical samples to legacy preparation to isolate
+fitting and scaling differences. They cover conventional internal and tiled
+external armatures, including a single layer without loss fits and a
+fractional-slot double-layer tooth winding.

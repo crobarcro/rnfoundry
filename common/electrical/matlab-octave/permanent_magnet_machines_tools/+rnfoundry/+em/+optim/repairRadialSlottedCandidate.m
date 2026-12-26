@@ -3,6 +3,14 @@ function [design, simoptions] = repairRadialSlottedCandidate(design, options, si
 %   completedesign_RADIAL_SLOTTED is used only for deterministic physical
 %   and winding completion; optimisation repair and sizing are implemented
 %   here and never call chrom2design_RADIAL_SLOTTED.
+% Convert only at the legacy winding-completion boundary.
+if isnumeric(design.qc)
+    if ~isscalar(design.qc) || ~isreal(design.qc) || ~isfinite(design.qc) || design.qc<=0
+        error('rnfoundry:em:InvalidWindingRatio','qc must be a positive finite scalar.');
+    end
+    [num,den]=rat(design.qc);
+    design.qc=fr(num,den);
+end
 if strcmp(design.ArmatureType, 'external')
     design = repair_external(design, simoptions, options);
     Rstatorsurface = design.Rai;

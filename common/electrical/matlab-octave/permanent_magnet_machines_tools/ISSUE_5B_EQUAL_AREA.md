@@ -44,8 +44,8 @@ unchanged.
 The Cartesian `internalslotnodelinks` algorithm is unchanged. FEMM
 `blockintegral(5)` remains a discretised regression oracle, not canonical state.
 Legacy `CoilArea`/`PackArea` build inputs are accepted as deprecated ignored inputs
-and cannot override exact geometry. Issue #5C remains: magnetic preparation still
-consumes raw FEA coil-area diagnostics and is intentionally unchanged here.
+and cannot override exact geometry. At the end of 5B, magnetic preparation still
+consumed raw FEA coil-area diagnostics.
 
 Construction seeds a directed boundary walk from the single known ordinary divider
 and integrates only the two adjacent slot-region loops with
@@ -54,3 +54,15 @@ construction, `inpolygon`, or label assignment. Construction and the independent
 public analyzer share `greenareaedge` for exact line and general non-origin-centred
 circular-arc contributions; `radialslotregions` invokes the public analyzer only
 after construction.
+
+## Issue 5C follow-up
+
+Magnetic preparation now uses the analytic area of each drawn region in label
+order. The default drawing omits explicit insulation. A raw fixture with
+`Provenance.DrawCoilInsulation=true` uses insulated areas. The original
+`CoilArea` and `SlotVectorPotential.MeasuredLayerAreas` are diagnostic.
+For equal-area layers the waveform has the legacy normalisation in the
+continuum limit. For unequal layers each integrated A is divided by its own
+area before combining the two coil sides. Packing continues to use the
+smallest usable area. The bounded SplitSlot test checks label order and the
+actual circumferential partition as well as both areas.

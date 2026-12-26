@@ -3,7 +3,8 @@
 Choose how to build the mesh, how to move the field and how much of the
 machine to model independently. Both conventional and tiled angular sweeps
 use sliding air-gap elements (AGE) and reuse one `xfemm.femmsession` over
-one mechanical pole pitch.
+one mechanical pole pitch. Use [offline preparation](OFFLINE_PREPARATION.md)
+to combine this sweep with circuit, loss and mass calculations.
 
 | Option | Magnetic sweep | Eccentric gap-force sweep |
 |---|---|---|

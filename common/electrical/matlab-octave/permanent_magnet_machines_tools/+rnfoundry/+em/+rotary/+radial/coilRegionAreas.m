@@ -1,0 +1,16 @@
+function areas=coilRegionAreas(machine,drawInsulation)
+%COILREGIONAREAS Physical cross sections (m^2) in drawing label order.
+% The ordinary magnetic drawing fills the entire void, including insulation.
+% PackArea instead limits common turns to the smallest usable layer.
+if nargin<2, drawInsulation=false; end
+a=machine.Armature; w=a.Winding;
+side='o';
+if strcmp(a.Position,'external'), side='i'; end
+g=radialslotregions(a.thetac,a.thetasg,a.ty,a.tc,a.tsb,a.tsg,a.Rym,side, ...
+    'NWindingLayers',w.LayerCount,'CoilBaseFraction',a.tcbVtc, ...
+    'SplitSlot',w.LayerCount==2 && w.CoilPitchSlots==1, ...
+    'ShoeCurveControlFrac',a.ShoeCurveControlFrac, ...
+    'DrawCoilInsulation',drawInsulation, ...
+    'CoilInsulationThickness',w.CoilGeometry.CoilInsulationThickness);
+areas=g.LayerPackAreas(:);
+end
