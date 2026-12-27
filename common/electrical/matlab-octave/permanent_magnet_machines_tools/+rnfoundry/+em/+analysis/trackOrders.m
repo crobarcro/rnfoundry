@@ -3,7 +3,7 @@ function a=trackOrders(t,phase,rate,y,options,sourceGaps)
 % Optional sourceGaps are original phase steps (rad) before window clipping.
 % Columns of Y are signals. Coefficients use increasing travel in both directions.
 if nargin<5, options=struct(); end
-o=resolve(options);
+o=rnfoundry.em.analysis.resolveOrderOptions(options);
 validateattributes(t,{'numeric'},{'real','finite','vector'});
 validateattributes(phase,{'numeric'},{'real','finite','vector','numel',numel(t)});
 validateattributes(rate,{'numeric'},{'real','finite','vector','numel',numel(t)});
@@ -89,25 +89,5 @@ if o.MaximumOrder>1
     base=abs(c.Phasor(1,:));
     use=base>64*eps(max(abs(z),[],1));
     c.THD(use)=sqrt(sum(abs(c.Phasor(2:end,use)).^2,1))./base(use);
-end
-end
-
-function o=resolve(options)
-o=struct('MaximumOrder',5,'SamplesPerCycle',128,'MinimumRate',0,'MaxSpeedVariation',.05);
-id='rnfoundry:em:InvalidAnalysisOptions';
-if ~isstruct(options) || ~isscalar(options) || ~isempty(setdiff(fieldnames(options),fieldnames(o)))
-    error(id,'Unknown order tracking option.');
-end
-keys=fieldnames(options);
-for j=1:numel(keys)
-    k=keys{j}; v=options.(k);
-    if ~isnumeric(v) || ~isscalar(v) || ~isreal(v) || ~isfinite(v) || v<0
-        error(id,'Expected finite nonnegative scalar for %s.',k);
-    end
-    o.(k)=double(v);
-end
-if o.MaximumOrder<1 || fix(o.MaximumOrder)~=o.MaximumOrder || ...
-        o.SamplesPerCycle<=2*o.MaximumOrder || fix(o.SamplesPerCycle)~=o.SamplesPerCycle
-    error(id,'Positive integer orders require more than two samples per highest order.');
 end
 end

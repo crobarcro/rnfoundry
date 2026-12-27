@@ -19,6 +19,10 @@ assertTrue(abs(p.GapForce.evaluate(.95*m.g)-1506)<45);
 s=struct('Time',linspace(0,.003,11),'AppliedTorque',5,'InitialSpeed',30, ...
     'AdditionalInertia',.05,'Damping',.01,'RlVRp',2);
 [r,report]=rnfoundry.em.rotary.radial.simulate(p,s);
+evaluator=rnfoundry.em.optim.DesignEvaluator(struct('LoadSource','scenario','Scenario',s));
+e=evaluator.evaluatePrepared(p);
+assertTrue(e.Valid);
+assertElementsAlmostEqual(e.Duty.MeanPower.Terminal,report.Terminal.ActivePower,'absolute',1e-8);
 assertTrue(report.Energy.CoreLoss.Net>0 && report.Energy.WindingLoss.Net>0);
 assertTrue(abs(report.Residual.Conversion)<1e-9);
 assertTrue(r.ReachedEnd && all(r.Power.CoreLoss>0) && any(r.Power.Copper>0));

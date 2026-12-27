@@ -8,7 +8,12 @@ for position={'internal','external'}
     fields={'Ryi','Ryo','Rmi','Rmo','Rbi','Rbo','tc','tsb','tsg','g', ...
         'thetacg','thetacy','thetasg','Dc','WireStrandDiameter','NStrands','Branches','CoilsPerBranch'};
     for k=1:numel(fields), rnfoundry.em.test.assertNear(modern.(fields{k}),legacy.(fields{k}),1e-12); end
-    assert(candidate.IsRepaired && isempty(info.Applied));
+    assert(candidate.IsRepaired && ~isempty(info.Applied));
+    assert(strcmp(info.Applied{1}.Field,'NBasicWindings'));
+    [~,again]=s.repair(s.decode(chrom));
+    assert(isequaln(again,info));
+    [~,noop]=s.repair(candidate);
+    assert(isempty(noop.Applied));
     assert(candidate.Compatibility.SimOptions.MaxStrandDiameter==legacyOptions.MaxStrandDiameter);
 end
 end
