@@ -99,3 +99,14 @@ balances and reporting after a terminal event. The native inductance
 fixture checks the report on a prepared machine. Run the opt-in
 `tiled_magnetic_sweep` and `prepared_annular_dynamics` tests above for
 angular refinement and loss-inclusive shaft reporting respectively.
+
+## Design evaluation and scoring
+
+The shared [optimisation tests](unit/optimisation) exercise prepared duty
+profiles, failure reporting, MAT-file rescoring, legacy penalty thresholds,
+economics and ranking. [Design evaluation](../DESIGN_EVALUATION.md) covers
+the API and policy choices. The native MATLAB job runs
+`test_design_evaluation.m` with the winding MEX and XFEMM. Use
+`design_evaluation` in the native loop above with common/matlab-octave
+on the path. The opt-in `prepared_annular_dynamics` fixture checks
+loss-enabled reporting and evaluation on a coupled shaft.

@@ -1442,7 +1442,7 @@ Do not “fix” it opportunistically during refactoring.
 
 Physical machine objects should not own optimisation/evaluation workflows.
 
-Future orchestration concept:
+Orchestration across milestones 4A, 4B, 4C and 5:
 
 ```text
 DesignEvaluator
@@ -2312,21 +2312,66 @@ existing sweeps. Opt into geometry-dependent sampling explicitly.
    motion, incomplete records, legacy metrics and integrated simulation.
    Reporting must run on saved histories without FEA or another ODE solve.
 
-### Next review gate
+## Milestone 4A — full radial-slotted evaluation
 
-The proposed optimisation metric for export is mean signed active power
-at the selected AC terminal or DC boundary over an explicit time window.
-Resistor dissipation, apparent and nonactive power, true PF, local
-fundamental reactive power and ripple remain separately named diagnostics.
-Do not use one nominal electrical frequency for a variable-speed run.
-Keep the legacy voltage estimate confined to regression reporting.
+Implement the section 18 DesignEvaluator outside the physical model. It
+must run independently of scoring, screening and structural simulation.
+See [design evaluation](DESIGN_EVALUATION.md) for the API and examples.
 
-Review the summary and validity conventions before implementing the
-section 18 evaluator. Proposed sequence after 3A: full candidate evaluation
-with material and load validation, objectives and penalties, screening
-against full evaluations, then structural load qualification before
-structural penalties. Keep live FEA, a loaded torque redesign and further
-machine families separate.
+- Decode, repair and build. Record the chromosome, decoded and repaired
+  state and ordered changes with reasons. Preserve section 11 ordering.
+- Validate material inputs, layout, sector, loss and scenario requirements
+  before expensive work where possible. Distinguish infeasibility, missing
+  dependencies and solver failures. Never turn a failure into zero output.
+- Choose the load explicitly. Transfer the candidate's resistance or
+  ratio into a passive scenario, allow a specified external circuit or
+  intentional open circuit and reject conflicts. Keep loads external.
+- Prepare once per design, run one or more duty points, preserve settings,
+  provenance, termination, window coverage and energy checks. Support
+  prepared inputs and optional retention of raw data and histories.
+- Aggregate sequential segments by net energy over elapsed time or use
+  explicit time shares for representative duty points. Retain the AC
+  and converter DC boundaries separately. A missing harmonic estimate
+  does not invalidate an otherwise usable active power integral.
+- Verify both orientations, direct call parity, load ratios, actual
+  resistance, conflicting controls, early stops, losses and repeatability.
+
+## Milestone 4B — objectives, economics and constraints
+
+- Score saved evaluations without solving again. Use signed active export
+  at a named AC or DC boundary and an explicit window for each duty point.
+  Keep true PF, apparent and nonactive power, fundamental reactive power
+  and resistor heating distinct. Use physical terminal voltage.
+- Scale active material masses and costs consistently with stage and
+  machine count. Report component contributions, assumptions and exclusions.
+  Recompute from immutable inputs. Separate cost, cost per exported watt
+  and amortised cost per kWh. Reject nonpositive export denominators.
+- Preserve the established electrical, mass, system and slotted penalty
+  sequence. Resolve aliases before scoring. Expose measured values, units,
+  limits, violations, weights, contributions and ranking. Explicitly flag
+  unresolved angular content, absent data and incomplete evaluations.
+  Do not infer structural feasibility from an electromagnetic run.
+- Characterise legacy costestimate_AM, costscore_AM, addpenalty_AM,
+  electricalpenalties_AM, machinescore_ROTARY and machinescore_RADIAL_SLOTTED.
+  Test repeated scoring, threshold behaviour, a fixed population and
+  intentional differences including the former voltage and power metrics.
+
+### Remaining work after 4B
+
+- **4C — screening and optimisation.** Compare cheap estimates with the
+  independent full evaluator. Measure false rejections, ranking changes,
+  solve counts and time before introducing an optimiser adapter.
+- **5 — structural qualification.** Verify pressure distributions, force
+  balance, displacement range, rotating member, support mass, minimum
+  clearance and stress in both orientations before structural penalties.
+- **6 — additional families.** Test reuse on radial slotless machines first.
+  Follow with axial or linear families according to demand.
+
+Before tight design decisions independently check inductance and loss
+scaling, mesh and angular convergence near constraints and the error of
+the open-circuit linkage approximation under load. Keep rotating
+eccentricity, loaded torque redesign, live FEA and advanced conductors
+separate. Stop after 4B for review.
 
 ---
 
@@ -2341,7 +2386,7 @@ The following are explicitly deferred and should not be pulled into early milest
 - full litz conductor model;
 - rectangular/ribbon conductor implementations;
 - redesign of cogging-torque semantics;
-- full evaluation/scoring OO migration;
+- screening and optimiser integration beyond the full evaluator and scoring services;
 - structural-model refactor;
 - broad cleanup of legacy naming inconsistencies;
 - movement/removal of the legacy global namespace.

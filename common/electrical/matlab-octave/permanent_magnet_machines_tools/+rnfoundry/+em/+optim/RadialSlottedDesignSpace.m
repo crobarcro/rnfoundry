@@ -35,7 +35,7 @@ classdef RadialSlottedDesignSpace
             obj.Options=defaults; obj.SimOptions=simoptions;
         end
         function candidate = decode(obj, chrom)
-            if ~isnumeric(chrom) || ~(numel(chrom)==16 || numel(chrom)==17)
+            if ~isnumeric(chrom) || ~isreal(chrom) || any(~isfinite(chrom(:))) || ~(numel(chrom)==16 || numel(chrom)==17)
                 error('rnfoundry:em:InvalidChromosome','Chromosome must contain 16 or 17 numeric elements.');
             end
             c=chrom(:); o=obj.Options;
@@ -51,7 +51,12 @@ classdef RadialSlottedDesignSpace
             if numel(c)>16, d.MagnetSkew=c(17); end
             d.ls=c(13)*o.Max_ls; d.tc=c(3)*o.Max_tc; d.tm=max(c(7)*o.Max_tm,1e-3);
             d.tsb=c(4)*o.Max_tsb; d.tbi=max(c(8)*d.tm,1e-3); d.ty=max(c(2)*d.tm,1e-3);
-            compatibility=struct('SimOptions',obj.SimOptions);
+            changes={};
+            changes=rnfoundry.em.optim.recordRepair(changes,'Integer winding count','NBasicWindings',c(14),d.NBasicWindings);
+            changes=rnfoundry.em.optim.recordRepair(changes,'Minimum magnet thickness','tm',c(7)*o.Max_tm,d.tm);
+            changes=rnfoundry.em.optim.recordRepair(changes,'Minimum back iron','tbi',c(8)*d.tm,d.tbi);
+            changes=rnfoundry.em.optim.recordRepair(changes,'Minimum yoke','ty',c(2)*d.tm,d.ty);
+            compatibility=struct('SimOptions',obj.SimOptions,'DecodeChanges',{changes});
             candidate=rnfoundry.em.optim.RadialSlottedDesignCandidate.fromFlat( ...
                 c,d,false,compatibility);
         end
@@ -59,17 +64,17 @@ classdef RadialSlottedDesignSpace
             if candidate.IsRepaired
                 info=struct('Applied',{{}}); return;
             end
+            decoded=candidate.Compatibility;
             d=candidate.toLegacyStruct();
-            [d,s]=rnfoundry.em.optim.repairRadialSlottedCandidate( ...
+            [d,s,changes]=rnfoundry.em.optim.repairRadialSlottedCandidate( ...
                 d,obj.Options,obj.SimOptions);
             compat=struct('SimOptions',s);
             if isfield(d,'RlVRp'), compat.RlVRp=d.RlVRp; end
             if isfield(d,'LoadResistance'), compat.LoadResistance=d.LoadResistance; end
             candidate=rnfoundry.em.optim.RadialSlottedDesignCandidate.fromFlat( ...
                 candidate.Chromosome,d,true,compat);
-            % Repair logging is intentionally omitted until every branch can
-            % record at execution time without perturbing the parity kernel.
-            info=struct('Applied',{{}});
+            if isfield(decoded,'DecodeChanges'), changes=[decoded.DecodeChanges changes]; end
+            info=struct('Applied',{changes});
         end
         function machine = build(obj,candidate,buildData)
             if ~candidate.IsRepaired, error('rnfoundry:em:UnrepairedCandidate','Repair candidate before build.'); end
