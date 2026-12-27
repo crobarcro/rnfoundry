@@ -33,5 +33,8 @@ for side={'external','internal'}
     assertTrue(a.Terminal.ActivePower>0);
     assertElementsAlmostEqual(r.PhaseCurrent,e.Runs(1).History.PhaseCurrent,'absolute',1e-10);
     assertElementsAlmostEqual(e.Duty.MeanPower.Terminal,2*a.Terminal.ActivePower/3,'absolute',1e-8);
+    score=rnfoundry.em.optim.score(e,struct('Boundary','AC','Objective','MaximiseExport'));
+    assertTrue(score.Valid && score.Feasible);
+    assertEqual(score.Total,-e.Duty.MeanPower.Terminal);
 end
 end

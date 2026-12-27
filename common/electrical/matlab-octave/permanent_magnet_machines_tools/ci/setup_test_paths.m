@@ -17,6 +17,7 @@ addpath(fullfile(moxunitRoot,'MOxUnit'));
 moxunit_set_path();
 addpath(genpath(toolboxRoot));
 addpath(fullfile(fileparts(toolboxRoot),'general_electromagnetics'));
+addpath(fullfile(repoRoot,'common','financial','matlab-octave'));
 addpath(fullfile(repoRoot,'common','matlab-octave','misc'));
 addpath(fullfile(repoRoot,'common','matlab-octave','curve_fitting_and_evaluation'));
 addpath(fullfile(repoRoot,'common','matlab-octave','curve_fitting_and_evaluation','tb-lev-mar_nonlinear_fitting'));
