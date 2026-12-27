@@ -7,7 +7,17 @@ classdef Machine
     properties (SetAccess = private)
         PoleSpan
     end
+    properties (Dependent, SetAccess=private)
+        PolePeriodicity
+        ElectricalPeriodicity
+    end
     methods
+        function v=get.PolePeriodicity(obj)
+            v=rnfoundry.em.SpatialPeriodicity(obj.PoleSpan);
+        end
+        function v=get.ElectricalPeriodicity(obj)
+            v=rnfoundry.em.SpatialPeriodicity(2*obj.PoleSpan);
+        end
         function obj = Machine(poleSpan)
             if nargin < 1
                 poleSpan = NaN;

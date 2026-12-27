@@ -2255,6 +2255,72 @@ The review should confirm that Milestone 3 can consume `PreparedMachineModel` wi
 
 ---
 
+### 22.2.13 Status after PRs #15 and #16
+
+For supported radial-slotted machines, 1A/B and 2A–G reached the integrated
+preparation boundary. See [offline preparation](OFFLINE_PREPARATION.md) and
+[stationary eccentricity](ANNULAR_GAP_FORCE.md). Retain the earlier sections
+as acceptance criteria and historical context. PR #16 also supplies the
+[Milestone 3 dynamics](RADIAL_SLOTTED_DYNAMICS.md). The next increments
+are specified below. See [sampling and reporting](SPATIAL_ANALYSIS.md).
+
+## Milestone 2H — spatial periodicities and reference alignment
+
+- Derive electrical and pole pitches from PoleSpan for linear and rotary
+  machines. Derive slot and nominal cogging pitches for symmetric slotted
+  rotaries from slot count and lcm(poles,slots). Retain signed motion,
+  unwrapped phase, frequency magnitude and a defined zero.
+- Preserve the FEA reference and the linkage lookup offset separately.
+  A model's measured domain, interpolation period and expected geometric
+  periodicity can all differ. Never infer sector admissibility from the LCM.
+- Check orientation, fractional slots, translations, reference offsets,
+  reversals and persistence without adding redundant stored geometry.
+
+## Milestone 2I — angular sampling and intrinsic diagnostics
+
+- Offer geometry-dependent intervals per cogging cycle. Retain the manual
+  grid and record the actual endpoint-inclusive sampling and order limits.
+- Measure the spatial mean, RMS, extrema, work, repetition error and
+  harmonics over the characterised data. Keep the zero order and other
+  spatial orders visible. Avoid enforcing nominal symmetry on observations.
+- Compare independent refinements in angle and mesh. A Nyquist check
+  cannot prove convergence. Check an analytic waveform, sparse grids
+  and a real XFEMM sweep. Keep the legacy two-pole lookup interface.
+
+## Milestone 3A — variable-motion reporting
+
+1. Resolve mechanical, electrical, pole, slot and cogging histories.
+   Segment monotonic travel at reversals and stops, and identify complete
+   cycles without crossing either.
+2. Use physical time for windows, extrema, RMS and averages even when
+   samples are irregular. Distinguish intrinsic spatial metrics.
+3. Integrate signed, exported and imported energy at named boundaries.
+   Preserve resistor dissipation, load and machine storage, kinetic
+   energy and balance residuals. Physical terminal voltage includes the
+   machine inductive drop. Isolate the old voltage estimate for comparison.
+4. Report apparent power, true PF, nonactive power and power-invariant
+   three-phase instantaneous p/q with zero sequence accounted for.
+5. Track orders in angle, including direction and amplitude modulation.
+   Provide cycle fundamental P/Q, displacement factor and limited-band
+   THD. Flag rapid variation and inadequate or unavailable estimates.
+6. Separate operating cogging work and ripple from electromagnetic and
+   total torque. Preserve the legacy exclusion of cogging from Total.
+   Do not add cogging again to a future loaded torque model.
+7. Validate with analytic transients, harmonics, variable and reversing
+   motion, incomplete records, legacy metrics and integrated simulation.
+   Reporting must run on saved histories without FEA or another ODE solve.
+
+### Next review gate
+
+Review the summary and validity conventions before implementing the
+section 18 evaluator. Proposed sequence after 3A: full candidate evaluation
+with material and load validation, objectives and penalties, screening
+against full evaluations, then structural load qualification before
+structural penalties. Keep live FEA, a loaded torque redesign and further
+machine families separate.
+
+---
+
 ## 23. Deferred future work
 
 The following are explicitly deferred and should not be pulled into early milestones:

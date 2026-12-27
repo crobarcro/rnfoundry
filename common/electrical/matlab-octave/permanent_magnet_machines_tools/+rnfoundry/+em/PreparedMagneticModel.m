@@ -14,5 +14,14 @@ classdef PreparedMagneticModel
             obj.FluxLinkageModel=fluxModel;
             obj.CoggingTorqueModel=coggingModel;
         end
+        function x=sweepPosition(obj,lookupPosition,slotPosition)
+            % Invert the slot-A and peak-linkage shifts, in pole spans.
+            % Slot position is measured from the first slot centre.
+            if nargin<3, slotPosition=0; end
+            validateattributes(slotPosition,{'numeric'},{'real','finite','scalar'});
+            validateattributes(lookupPosition,{'numeric'},{'real','finite'});
+            x=double(lookupPosition)+obj.FluxLinkageModel.PeakFluxLinkageFEAPosition ...
+                +double(slotPosition);
+        end
     end
 end
