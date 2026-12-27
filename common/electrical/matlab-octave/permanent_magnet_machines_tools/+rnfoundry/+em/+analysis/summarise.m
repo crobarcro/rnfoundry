@@ -4,7 +4,7 @@ function a=summarise(prepared,scenario,result,options)
 if nargin<4, options=struct(); end
 o=rnfoundry.em.rotary.radial.resolveSimulationScenario(prepared,scenario);
 m=prepared.Machine;
-[r,orders]=window(result,options);
+[r,orders,steps]=window(result,options);
 t=r.Time; i=r.PhaseCurrent; v=r.TerminalVoltage; c=o.Copies;
 a.Time=t;
 a.Duration=t(end)-t(1);
@@ -86,12 +86,14 @@ if e.MechanicalInput.Net>0 && e.Terminal.Net>=0
 end
 a.Legacy=legacy(r,a,passive);
 el=a.Motion.Electrical;
-a.ElectricalCycles=rnfoundry.em.analysis.electricalCycles(t,el.Phase,el.Rate,v,i,c,orders);
+a.ElectricalCycles=rnfoundry.em.analysis.electricalCycles(t,el.Phase,el.Rate,v,i,c,orders, ...
+    steps*(2*pi/el.Pitch));
 a.Orders.TorqueColumns={'Electromagnetic','Total','Cogging'};
 torques=[r.Torque.Electromagnetic r.Torque.Total r.Torque.Cogging];
 for key={'Mechanical','Electrical','Cogging'}
     name=key{1}; h=a.Motion.(name);
-    a.Orders.(name)=rnfoundry.em.analysis.trackOrders(t,h.Phase,h.Rate,torques,orders);
+    a.Orders.(name)=rnfoundry.em.analysis.trackOrders(t,h.Phase,h.Rate,torques,orders, ...
+        steps*(2*pi/h.Pitch));
 end
 a.RawCogging=prepared.Magnetic.RawCogging;
 a.Orders.Cogging.SweepOrderLimit=NaN;
@@ -155,7 +157,8 @@ if passive
 end
 end
 
-function [r,o]=window(result,o)
+function [r,o,steps]=window(result,o)
+steps=[];
 if ~isstruct(o) || ~isscalar(o)
     error('rnfoundry:em:InvalidAnalysisOptions','Use a scalar options struct.');
 end
@@ -172,6 +175,10 @@ if ~isnumeric(b) || ~isreal(b) || numel(b)~=2 || any(~isfinite(b)) || ...
     error('rnfoundry:em:InvalidTimeWindow','Use [start end] within the recorded times.');
 end
 ts=[b(1);t(t>b(1) & t<b(2));b(2)];
+% An interpolated endpoint does not improve the source resolution.
+first=find(t<=b(1),1,'last');
+last=find(t>=b(2),1,'first');
+steps=diff(result.Angle(first:last));
 r=clip(r,t,ts);
 r.Time=ts;
 end

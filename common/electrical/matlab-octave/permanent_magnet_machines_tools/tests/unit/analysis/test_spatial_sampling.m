@@ -47,3 +47,19 @@ assertEqual(a.DirectFluxLinkage.MaxAbsolute,0);
 a=rnfoundry.em.analysis.compareSweeps(m,r,z);
 assertTrue(isnan(a.CoggingTorque.RelativeToPeak));
 end
+
+function test_dense_sweep_fit_resolves_fifth_cogging_order()
+m=makePreparedMagneticFixture(2,0);
+n=97;
+s=makeMagneticSweepData(n);
+x=linspace(0,1,n).';
+s.Positions=x;
+s.CoggingTorque=sin(6*pi*x)+.15*cos(30*pi*x);
+y=bsxfun(@plus,x,[-1,-.57,-.13,.31,.76,1.23]);
+s.SlotVectorPotential=struct('Position',y,'Integral',cat(3,1e-8*cos(pi*y),1e-8*sin(pi*y)));
+raw=rnfoundry.em.fea.MagneticSweepResult(s);
+p=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(m,raw);
+d=rnfoundry.em.analysis.intrinsic(p);
+assertEqual(d.RawCogging.Sampling.MaxCoggingOrder,15);
+assertElementsAlmostEqual(d.Cogging.Amplitude([7 31]),[1;.15],'absolute',.001);
+end

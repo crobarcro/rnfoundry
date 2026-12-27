@@ -98,7 +98,8 @@ Reporting evaluates no load or controller callbacks and runs no new solves.
 It needs at least two distinct recorded times. By default it uses the whole
 record, including startup, stops and incomplete cycles. ReachedEnd flags
 early termination. An explicit window must fit within the actual record.
-Its boundary samples are linearly interpolated. Use more output points
+Its boundary samples are linearly interpolated. Order limits retain the
+original sampling gaps across those boundaries. Use more output points
 and tighter ODE tolerances to check sensitivity, especially at switching
 edges, current peaks, reversals and event boundaries.
 

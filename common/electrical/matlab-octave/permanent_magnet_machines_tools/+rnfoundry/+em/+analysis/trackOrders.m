@@ -1,5 +1,6 @@
-function a=trackOrders(t,phase,rate,y,options)
+function a=trackOrders(t,phase,rate,y,options,sourceGaps)
 %TRACKORDERS Complete cycles of monotone unwrapped phase (rad), rate in rad/s.
+% Optional sourceGaps are original phase steps (rad) before window clipping.
 % Columns of Y are signals. Coefficients use increasing travel in both directions.
 if nargin<5, options=struct(); end
 o=resolve(options);
@@ -17,8 +18,13 @@ a.Segments=struct([]);
 a.Order=(1:o.MaximumOrder).';
 step=diff(phase)/(2*pi);
 direction=sign(step);
+gaps=abs(step);
+if nargin>=6 && ~isempty(sourceGaps)
+    validateattributes(sourceGaps,{'numeric'},{'real','finite','vector','numel',numel(step)});
+    gaps=max(gaps,abs(sourceGaps(:))/(2*pi));
+end
 % Never bridge an unresolved reversal, a rest or a full missing cycle.
-bad=direction.*rate(1:end-1)<0 | direction.*rate(2:end)<0 | abs(step)>=1;
+bad=direction.*rate(1:end-1)<0 | direction.*rate(2:end)<0 | gaps>=1;
 direction(bad)=0;
 a.ExcludedIntervals=find(bad);
 moving=abs(rate)>o.MinimumRate;
@@ -41,7 +47,8 @@ for j=1:numel(cuts)-1
         while lo<numel(x)-1 && x(lo+1)<=k-1, lo=lo+1; end
         while hi<numel(x) && x(hi)<k, hi=hi+1; end
         idx=first-1+(lo:hi);
-        c=cycle(t(idx),x(lo:hi),rate(idx),y(idx,:),bounds(k:k+1),d,k-1,o);
+        c=cycle(t(idx),x(lo:hi),rate(idx),y(idx,:),...
+            bounds(k:k+1),d,k-1,o,max(gaps(idx(1):idx(end)-1)));
         c.Segment=numel(a.Segments);
         c.StartPhase=phase(first)+d*2*pi*(k-1);
         c.SourceIndices=[idx(1) idx(end)];
@@ -59,11 +66,11 @@ elseif ~a.Valid
 end
 end
 
-function c=cycle(t,x,rate,y,b,d,start,o)
+function c=cycle(t,x,rate,y,b,d,start,o,gap)
 c.Time=b(:).';
 c.Direction=d;
 c.Frequency=1/diff(b);
-c.MaxOrder=rnfoundry.em.analysis.orderLimit(max(diff(x)));
+c.MaxOrder=rnfoundry.em.analysis.orderLimit(gap);
 r=abs([interp1(t,rate,b);rate(t>b(1) & t<b(2))]);
 c.SpeedVariation=(max(r)-min(r))/(2*pi*c.Frequency);
 c.StationarySpeed=c.SpeedVariation<=o.MaxSpeedVariation;

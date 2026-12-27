@@ -94,3 +94,15 @@ assertElementsAlmostEqual(a.Cycles(2).Time,[1 2],'absolute',1e-12);
 assertTrue(a.Cycles(3).ActivePower>a.Cycles(1).ActivePower);
 assertElementsAlmostEqual(a.Cycles(2).StartPhase,2*pi+.26,'absolute',1e-12);
 end
+
+function test_clipping_cannot_repair_a_sparse_interval()
+t=(0:64)'/64;
+phase=2*pi*t;
+gaps=diff(phase);
+gaps(1)=pi/4;
+z=rnfoundry.em.analysis.electricalCycles(t,phase,2*pi*ones(size(t)), ...
+    cos(phase),cos(phase),1,struct(),gaps);
+assertEqual(z.Cycles.MaxOrder,3);
+assertFalse(z.Cycles.Valid);
+assertTrue(isnan(z.Cycles.FundamentalReactivePower));
+end
