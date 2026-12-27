@@ -23,7 +23,11 @@ for k=1:2
         assertEqual(p.Circuit.DAxisInductance.Self,a.DAxis.SelfInductance);
         scenario=struct('Time',linspace(0,.002,11),'Speed',30, ...
             'RlVRp',2,'IncludeLosses',false);
-        r=rnfoundry.em.rotary.radial.simulate(p,scenario);
+        [r,report]=rnfoundry.em.rotary.radial.simulate(p,scenario);
+        assertTrue(report.Terminal.ActivePower>0);
+        assertTrue(max(report.Voltage.PeakResidual)<1e-8);
+        assertFalse(report.Orders.Cogging.SweepResolved);
+        assertEqual(report.RawCogging.Sampling,raw.Magnetic.Provenance.Sampling);
         assertTrue(r.ReachedEnd && any(r.Power.Copper>0));
         assertElementsAlmostEqual(r.Torque.Total.*r.Speed,-r.Power.Converted,'absolute',1e-8);
     else

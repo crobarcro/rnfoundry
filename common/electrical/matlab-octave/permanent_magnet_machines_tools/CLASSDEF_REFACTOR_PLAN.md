@@ -2261,8 +2261,10 @@ For supported radial-slotted machines, 1A/B and 2A–G reached the integrated
 preparation boundary. See [offline preparation](OFFLINE_PREPARATION.md) and
 [stationary eccentricity](ANNULAR_GAP_FORCE.md). Retain the earlier sections
 as acceptance criteria and historical context. PR #16 also supplies the
-[Milestone 3 dynamics](RADIAL_SLOTTED_DYNAMICS.md). The next increments
-are specified below. See [sampling and reporting](SPATIAL_ANALYSIS.md).
+[Milestone 3 dynamics](RADIAL_SLOTTED_DYNAMICS.md). Milestones 2H, 2I and 3A
+below are implemented for this path. See [sampling and reporting](SPATIAL_ANALYSIS.md)
+for the API, conventions and limits. The default ten positions preserve
+existing sweeps. Opt into geometry-dependent sampling explicitly.
 
 ## Milestone 2H — spatial periodicities and reference alignment
 
@@ -2311,6 +2313,13 @@ are specified below. See [sampling and reporting](SPATIAL_ANALYSIS.md).
    Reporting must run on saved histories without FEA or another ODE solve.
 
 ### Next review gate
+
+The proposed optimisation metric for export is mean signed active power
+at the selected AC terminal or DC boundary over an explicit time window.
+Resistor dissipation, apparent and nonactive power, true PF, local
+fundamental reactive power and ripple remain separately named diagnostics.
+Do not use one nominal electrical frequency for a variable-speed run.
+Keep the legacy voltage estimate confined to regression reporting.
 
 Review the summary and validity conventions before implementing the
 section 18 evaluator. Proposed sequence after 3A: full candidate evaluation

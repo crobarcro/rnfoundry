@@ -87,3 +87,15 @@ loss fitting dependencies, `offline_preparation` compares time histories
 using the legacy circuit and torque paths. `prepared_annular_dynamics`
 exercises a single [prepared machine](../RADIAL_SLOTTED_DYNAMICS.md) with
 tiled rotation, eccentric force, losses and a coupled loaded shaft.
+
+## Spatial and variable-motion analysis
+
+The shared [analysis suite](unit/analysis) checks spatial registration,
+angular resolution, asymmetric cogging, three-phase and distorted signals,
+irregular time weights, speed ramps, direction and missing cycles.
+The [simulation suite](unit/dynamics/test_radial_slotted_simulation.m)
+compares identical histories with odeelectricalresults and tests energy
+balances and reporting after a terminal event. The native inductance
+fixture checks the report on a prepared machine. Run the opt-in
+`tiled_magnetic_sweep` and `prepared_annular_dynamics` tests above for
+angular refinement and loss-inclusive shaft reporting respectively.

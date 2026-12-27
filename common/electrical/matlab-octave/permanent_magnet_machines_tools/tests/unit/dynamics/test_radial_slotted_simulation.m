@@ -176,6 +176,10 @@ s=struct('Time',[0 .02],'Speed',0,'IncludeLosses',false,'LoadResistance',.4, ...
     odeset('MaxStep',.00025,'Events',@stopEarly));
 r=rnfoundry.em.rotary.radial.simulate(p,s);
 assertFalse(r.ReachedEnd);
+a=rnfoundry.em.analysis.summarise(p,s,r);
+assertFalse(a.ReachedEnd);
+assertEqual(a.Time(end),r.Time(end));
+assertTrue(isempty(a.ElectricalCycles.Cycles));
 assertEqual(r.Events.Index,1);
 assertElementsAlmostEqual(r.Events.Time,.0031,'absolute',1e-10);
 assertElementsAlmostEqual(r.Time(end),r.Events.Time,'absolute',1e-10);
@@ -184,4 +188,68 @@ end
 
 function [value,terminal,direction]=stopEarly(t,y) %#ok<INUSD>
 value=t-.0031; terminal=1; direction=1;
+end
+
+function test_saved_history_against_legacy()
+p=fixture();
+s=struct('Time',linspace(0,.004,401),'Speed',30,'InitialAngle',.2, ...
+    'IncludeLosses',false,'LoadResistance',.4,'NoOfMachines',2, ...
+    'ODEOptions',odeset('AbsTol',1e-10,'RelTol',1e-8,'MaxStep',1e-5));
+for loadL=[0 .004]
+    s.LoadInductance=loadL;
+    [r,a]=rnfoundry.em.rotary.radial.simulate(p,s);
+    d=p.Machine.toLegacyStruct();
+    d.PhaseResistance=ones(1,3)*r.PhaseResistance(1);
+    d.LoadResistance=s.LoadResistance;
+    o=struct('NoOfMachines',s.NoOfMachines,'LoadModel','Simple RL Circuit');
+    d=odeelectricalresults(r.Time,r.PhaseCurrent,r.EMF,d.PhaseResistance,d,o);
+    for key={'IPhasePeak','ICoilRms','JCoilRms','EMFPhaseRms','EnergyLoadTotal', ...
+            'EnergyPhaseRTotal','PowerSystemMean','VoltageGenTerminalPhaseRms'}
+        assertElementsAlmostEqual(a.Legacy.(key{1}),d.(key{1}),'relative',1e-10);
+    end
+    assertTrue(max(a.Voltage.PeakResidual)<1e-11);
+    assertTrue(abs(a.Residual.Machine)<2e-7);
+    assertTrue(abs(a.Residual.Load)<1e-7);
+    assertTrue(abs(a.Residual.Conversion)<1e-12);
+    assertTrue(a.Legacy.VoltageGenTerminalPhaseRms>a.Terminal.VoltageRMS(a.Legacy.PhaseIndex));
+    assertElementsAlmostEqual(a.Terminal.Energy.Net,d.EnergyLoadTotal+a.StorageChange.LoadMagnetic, ...
+        'absolute',1e-7);
+    assertEqual(a.Torque.Cogging.Work,trapz(r.Angle,r.Torque.Cogging));
+    assertFalse(a.Orders.Cogging.SweepResolved);
+end
+end
+
+function test_operating_windows_and_generation()
+p=fixture();
+s=struct('Time',linspace(0,.1,201),'Speed',-20,'FieldDirection',-1,'IncludeLosses',false);
+r=rnfoundry.em.rotary.radial.simulate(p,s);
+a=rnfoundry.em.analysis.summarise(p,s,r,struct('TimeWindow',[.0001 .0998],'MaximumOrder',1));
+assertElementsAlmostEqual(a.Duration,.0997,'absolute',1e-12);
+assertEqual(a.Terminal.ActivePower,0);
+assertTrue(isnan(a.Terminal.PowerFactor));
+assertTrue(isnan(a.GeneratorEfficiency));
+assertTrue(a.ElectricalCycles.Valid);
+assertTrue(a.Orders.Cogging.Valid);
+assertEqual(a.ElectricalCycles.Cycles.Direction,-1);
+assertTrue(all(a.Motion.Electrical.Rate<0));
+assertTrue(all(a.Motion.Cogging.Frequency>0));
+assertEqual(a.Motion.FluxLookupPoleSpans,a.Motion.CoggingLookupPoleSpans);
+assertTrue(all(isnan(a.ElectricalCycles.Cycles.CurrentTHD)));
+assertExceptionThrown(@()rnfoundry.em.analysis.summarise(p,s,r,struct('TimeWindow',[0 .2])), ...
+    'rnfoundry:em:InvalidTimeWindow');
+end
+
+function test_controller_and_shaft_reports()
+p=fixture();
+s=struct('Time',linspace(0,.005,101),'AppliedTorque',1,'InitialSpeed',-3, ...
+    'Damping',.1,'AdditionalInertia',.03,'IncludeLosses',false);
+s.Rectifier=rnfoundry.em.rotary.ActiveRectifier(24,.01,[3 3],[20 20],[0 1]);
+r=rnfoundry.em.rotary.radial.simulate(p,s);
+s.AppliedTorque=@(t,x,v)error('No repeated calls allowed');
+a=rnfoundry.em.analysis.summarise(p,s,r);
+assertTrue(abs(a.Residual.Rectifier)<1e-12);
+assertTrue(abs(a.Residual.Shaft)<1e-6);
+assertTrue(a.Energy.Conduction.Net>0);
+assertTrue(a.Energy.DC.Imported>0);
+assertFalse(isfield(a.Energy,'LoadResistive'));
 end
