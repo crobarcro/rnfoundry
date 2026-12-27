@@ -34,3 +34,46 @@ coilpos − FieldDirection × shaft angle / PoleSpan. It samples raw cogging
 at shaft angle / PoleSpan. Do not apply a peak shift to the torque data
 or assume phase A coincides with a specific physical slot without checking
 the winding origin and direction.
+
+## 2I. Choosing and checking a sweep
+
+```matlab
+o = struct('MeshStrategy','tiled','CoggingIntervalsPerCycle',8);
+a = rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(machine,o);
+o.CoggingIntervalsPerCycle = 16;
+b = rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(machine,o);
+delta = rnfoundry.em.analysis.compareSweeps(machine,a,b);
+p = rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(machine,b);
+spatial = rnfoundry.em.analysis.intrinsic(p);
+```
+
+Use the same sweep options inside prepare. NPositions defaults to 10 and
+includes both endpoints of one pole. Specifying CoggingIntervalsPerCycle
+(integer ≥ 3) raises this to at least 1 + intervals × cycles per pole.
+For 12 poles and 36 slots, 8 intervals gives 25 observations. For 10 poles
+and 24 slots it gives 97. A larger manual NPositions wins. These controls
+affect the magnetic sweep only.
+
+Provenance.Sampling uses the **largest actual angular step**. MaxCoggingOrder,
+MaxPoleOrder and MaxElectricalOrder exclude the Nyquist bin. Zero means
+even the fundamental lacks sampling support. These are upper bounds.
+No interpolation, additional ODE samples or mesh setting recovers missing
+angular information. Check angle refinement and then repeat with finer
+region sizes at fixed angle, including the air-gap interface. Keep the
+machine and origin identical. compareSweeps interpolates the candidate
+onto the reference grid, reports changes in peak-to-peak and work, and
+normalises maximum absolute errors by the reference peak (NaN at zero).
+A single comparison cannot establish convergence.
+
+Prepared Magnetic.RawCogging retains one-pole, **pre-skew** statistics
+with spatial trapezoidal weighting. Work is in joules. EndMismatch is
+signed. RepetitionRMS compares points one nominal pitch apart over their
+overlap using linear interpolation (NaN with only one cycle). Spectrum
+keeps DC and fractional cogging orders. No nominal folding is performed.
+The intrinsic service also evaluates coil linkage, its derivative per
+mechanical radian and fitted cogging over the complete two-pole lookup
+after skew. Their means, RMS and extrema are uniform-angle estimates.
+Fitted work covers two poles. Coefficients use the negative-exponent DFT,
+amplitudes are signed DC then single-sided peaks. Linkage and cogging
+have different origins as described above. The two-pole fit still assumes
+periodic closure and inherits the legacy slot-A and linkage smoothing.

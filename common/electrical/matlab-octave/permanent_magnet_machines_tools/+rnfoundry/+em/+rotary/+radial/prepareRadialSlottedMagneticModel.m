@@ -66,14 +66,15 @@ rawFit=slmengine(sweepResult.Positions,sweepResult.CoggingTorque./machine.ls, ..
     'EndCon','periodic','knots',numel(sweepResult.Positions),'Plot','off');
 skewOffset=linspace(-machine.Field.MagnetSkew/2,machine.Field.MagnetSkew/2, ...
     nSkewPositions).';
-coggingPosition=linspace(0,2,100);
+coggingPosition=linspace(0,2,max(100,2*numel(sweepResult.Positions)+1));
 sections=periodicslmeval(bsxfun(@plus,coggingPosition,skewOffset),rawFit,0,false);
 coggingTorque=(machine.ls/nSkewPositions)*sum(sections,1);
 coggingFit=slmengine(coggingPosition,coggingTorque,'EndCon','periodic', ...
     'knots',2*numel(sweepResult.Positions),'Plot','off');
 coggingModel=rnfoundry.em.CoggingTorqueModel(coggingFit,slmpar(coggingFit,'maxfun'));
 prepared=rnfoundry.em.PreparedMachineModel(machine, ...
-    rnfoundry.em.PreparedMagneticModel(fluxModel,coggingModel));
+    rnfoundry.em.PreparedMagneticModel(fluxModel,coggingModel, ...
+        rnfoundry.em.analysis.cogging(machine,sweepResult.Positions,sweepResult.CoggingTorque)));
 end
 
 function validateInputs(machine,result)

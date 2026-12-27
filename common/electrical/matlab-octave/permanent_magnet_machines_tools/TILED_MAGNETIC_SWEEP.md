@@ -200,3 +200,9 @@ for name = {'sweep_domains','tiled_closed_ring','tiled_magnetic_sweep'}
     assert(isequal(ok,true));
 end
 ```
+
+### Angular resolution
+
+Both mesh strategies accept `CoggingIntervalsPerCycle`. See the
+[spatial analysis guide](SPATIAL_ANALYSIS.md) for endpoint conventions,
+order limits, raw diagnostics and independent angular and mesh refinement.

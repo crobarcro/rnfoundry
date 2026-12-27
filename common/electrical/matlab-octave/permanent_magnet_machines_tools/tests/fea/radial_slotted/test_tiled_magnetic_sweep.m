@@ -55,3 +55,17 @@ assertTrue(metric.MaxAbsolute <= limit*metric.ReferencePeak, ...
     sprintf('Maximum difference %g exceeds %g of reference peak %g.', ...
     metric.MaxAbsolute,limit,metric.ReferencePeak));
 end
+
+function test_cogging_refinement()
+m=makeTiledSweepMachine('external');
+o=struct('MeshStrategy','tiled','CoggingIntervalsPerCycle',3);
+a=rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(m,o);
+o.CoggingIntervalsPerCycle=6;
+b=rnfoundry.em.rotary.radial.runRadialSlottedMagneticSweep(m,o);
+d=rnfoundry.em.analysis.compareSweeps(m,a,b);
+assertEqual([a.Provenance.NPositions b.Provenance.NPositions],[10 19]);
+assertEqual(d.Reference.Sampling.MaxCoggingOrder,2);
+assertTrue(isfinite(d.CoggingTorque.RelativeToPeak));
+p=rnfoundry.em.rotary.radial.prepareRadialSlottedMagneticModel(m,b);
+assertEqual(p.Magnetic.RawCogging,d.Reference);
+end

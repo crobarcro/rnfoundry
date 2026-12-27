@@ -8,7 +8,7 @@ end
 if ~isstruct(options) || ~isscalar(options)
     error('rnfoundry:em:InvalidSweepOptions','options must be a scalar structure.');
 end
-allowed={'CollectCoreField','NPositions','PhaseCurrents','AirGapMaterial', ...
+allowed={'CollectCoreField','NPositions','CoggingIntervalsPerCycle','PhaseCurrents','AirGapMaterial', ...
     'MeshStrategy','MotionStrategy','DomainReduction', ...
     'MagnetRegionMeshSize','BackIronRegionMeshSize','AirGapMeshSize', ...
     'OuterRegionsMeshSize','YokeRegionMeshSize','CoilRegionMeshSize', ...
@@ -45,6 +45,15 @@ end
 for k=1:numel(names), resolved.(names{k})=options.(names{k}); end
 resolved=rnfoundry.em.rotary.radial.resolveSweepStrategies(resolved,'magnetic');
 validateResolved(resolved,machine);
+if isfield(resolved,'CoggingIntervalsPerCycle')
+    k=resolved.CoggingIntervalsPerCycle;
+    if ~isnumeric(k) || ~isscalar(k) || ~isreal(k) || ~isfinite(k) || k<3 || k~=fix(k)
+        error('rnfoundry:em:InvalidSweepOptions','Supply at least three integer intervals per cycle.');
+    end
+    cycles=round(machine.PoleSpan/machine.CoggingPeriodicity.Pitch);
+    resolved.NPositions=max(double(resolved.NPositions),1+double(k)*cycles);
+    resolved=rmfield(resolved,'CoggingIntervalsPerCycle');
+end
 resolved.PhaseCurrents=resolved.PhaseCurrents(:);
 resolved.OuterRegionsMeshSize=reshape(resolved.OuterRegionsMeshSize,1,2);
 end
@@ -58,7 +67,7 @@ function validateResolved(o,machine)
 if ~islogical(o.CollectCoreField) || ~isscalar(o.CollectCoreField)
     error('rnfoundry:em:InvalidSweepOptions','CollectCoreField must be a scalar logical.');
 end
-if ~(isscalar(o.NPositions)&&isnumeric(o.NPositions)&&isfinite(o.NPositions) ...
+if ~(isscalar(o.NPositions)&&isnumeric(o.NPositions)&&isreal(o.NPositions)&&isfinite(o.NPositions) ...
         && o.NPositions==fix(o.NPositions)&&o.NPositions>=2)
     error('rnfoundry:em:InvalidSweepOptions','NPositions must be an integer of at least two.');
 end
