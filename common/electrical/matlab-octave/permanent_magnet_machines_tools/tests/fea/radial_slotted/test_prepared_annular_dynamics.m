@@ -18,7 +18,9 @@ assertTrue(all(raw.GapForce.Provenance.OrderingBuildCount==1));
 assertTrue(abs(p.GapForce.evaluate(.95*m.g)-1506)<45);
 s=struct('Time',linspace(0,.003,11),'AppliedTorque',5,'InitialSpeed',30, ...
     'AdditionalInertia',.05,'Damping',.01,'RlVRp',2);
-r=rnfoundry.em.rotary.radial.simulate(p,s);
+[r,report]=rnfoundry.em.rotary.radial.simulate(p,s);
+assertTrue(report.Energy.CoreLoss.Net>0 && report.Energy.WindingLoss.Net>0);
+assertTrue(abs(report.Residual.Conversion)<1e-9);
 assertTrue(r.ReachedEnd && all(r.Power.CoreLoss>0) && any(r.Power.Copper>0));
 assertTrue(all(r.Torque.CoreLoss<=0) && any(r.Torque.WindingLoss<0));
 assertElementsAlmostEqual(r.Torque.Total.*r.Speed, ...

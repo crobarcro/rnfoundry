@@ -19,6 +19,8 @@ classdef SlottedPMMachine < rnfoundry.em.RotaryMachine
         g
         Rgm
         tausm
+        SlotPeriodicity
+        CoggingPeriodicity
     end
     methods
         function obj = SlottedPMMachine(field, armature, ls, nStages)
@@ -29,6 +31,14 @@ classdef SlottedPMMachine < rnfoundry.em.RotaryMachine
             obj.ls = ls;
             obj.NStages = nStages;
             obj.validate();
+        end
+        function v=get.SlotPeriodicity(obj)
+            v=rnfoundry.em.SpatialPeriodicity(2*pi/obj.Armature.Winding.SlotCount);
+        end
+        function v=get.CoggingPeriodicity(obj)
+            % Nominal identical poles and slots, independent of winding sector.
+            w=obj.Armature.Winding;
+            v=rnfoundry.em.SpatialPeriodicity.cogging(w.PoleCount,w.SlotCount);
         end
         function value = get.g(obj)
             if strcmp(obj.Armature.Position,'external')

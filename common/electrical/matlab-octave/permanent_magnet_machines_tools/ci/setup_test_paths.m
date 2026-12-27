@@ -20,6 +20,7 @@ addpath(fullfile(fileparts(toolboxRoot),'general_electromagnetics'));
 addpath(fullfile(repoRoot,'common','matlab-octave','misc'));
 addpath(fullfile(repoRoot,'common','matlab-octave','curve_fitting_and_evaluation'));
 addpath(fullfile(repoRoot,'common','matlab-octave','curve_fitting_and_evaluation','tb-lev-mar_nonlinear_fitting'));
+addpath(fullfile(repoRoot,'common','matlab-octave','math'));
 addpath(fullfile(repoRoot,'common','matlab-octave','math','tb-mlsei'));
 addpath(fullfile(repoRoot,'common','matlab-octave','struct_manipulation'));
 addpath(fullfile(repoRoot,'common','matlab-octave','math','vector_algebra'));

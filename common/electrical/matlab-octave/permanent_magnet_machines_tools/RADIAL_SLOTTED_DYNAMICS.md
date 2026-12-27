@@ -127,3 +127,11 @@ The linkage fit is open-circuit and the inductance matrix is constant.
 Loaded saturation, eccentric rotor motion and radial mechanical dynamics
 are outside this model. The optional [stationary gap-force curve](ANNULAR_GAP_FORCE.md)
 can coexist with the simulation and has no effect on shaft torque.
+
+## Operating reports
+
+The optional second output of `simulate` is the operating report. Use
+`rnfoundry.em.analysis.summarise(prepared,scenario,result,options)` to
+reanalyse a saved run. The [analysis guide](SPATIAL_ANALYSIS.md) covers
+time windows, energy balances, terminal voltage, phase references,
+variable speed, reversals and the limits of fundamental P/Q estimates.
